@@ -2,8 +2,7 @@
 
 The GPL games: a component of OSSys. It holds
 Chocolate Doom with Freedoom, LinCity-NG, the original LinCity (under X),
-OpenTTD and Widelands, and libossysgl (libgl), the desktop OpenGL over OpenGL
-ES that the games use. OpenTTD's music plays through ossys-lgpl's FluidSynth.
+OpenTTD and Widelands. OpenTTD's music plays through ossys-lgpl's FluidSynth.
 
 Licence: GPL (each game's own). NOTICE says which files are under which
 licence; OSSys's own files here (the recipes, the scripts, the applications and the tests) are under GPL-2.0-or-later, as the component is.

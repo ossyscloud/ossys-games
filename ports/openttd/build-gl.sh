@@ -6,7 +6,7 @@
 # OpenTTD's driver wants desktop OpenGL 3.x (it takes GLSL 1.50 shaders at 3.0 and up with glBindFragDataLocation)
 # and loads every function through SDL_GL_GetProcAddress. OSSys has OpenGL ES 3.0 (toolchains/ports/gles), so:
 #   - the source is a copy (openttd-gl-src), in which the driver asks SDL for an ES 3.0 context instead of a core
-#     profile and loads its functions through ossysgl_GetProcAddress (components/ossys-games/ports/libgl), which translates what
+#     profile and loads its functions through ossysgl_GetProcAddress (toolchains/ports/libgl, in the base), which translates what
 #     differs (shaders to GLSL ES 3.00, 1D textures, BGRA uploads, pixel-unpack buffers in the program's memory);
 #   - CMake is given libgl's <GL/gl.h> as OpenGL (on Unix OpenTTD links no GL library itself: SDL loads it), and the
 #     program is linked with libossysgl.a and the ES libraries.

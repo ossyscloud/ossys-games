@@ -36,5 +36,5 @@ ports/lincity-ng, ports/openttd
     Edits made in place by build.sh: LinCity-NG GPL-2.0-or-later, OpenTTD
     GPL-2.0-only.
 
-Everything else here is OSSys's own, under GPL-2.0-or-later: libossysgl (libgl), Widelands' glcompat/,
+Everything else here is OSSys's own, under GPL-2.0-or-later: Widelands' glcompat/,
 openurl.c and pack.py, the scripts beside the recipes and the wait-path lists.
