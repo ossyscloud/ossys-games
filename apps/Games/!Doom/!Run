@@ -16,6 +16,9 @@ case " $* " in
   *) iwad="$dir/$game.wad" ;;
 esac
 mkdir -p "$data/$game"
+# Chocolate Doom asks SDL for a high-density window, which on a dense screen would scale its picture
+# to that many more pixels every frame for no sharper a game: it is kept to one pixel to the desktop's.
+export SDL_VIDEO_HIGHDPI_DISABLED=1
 # (SDL here has no preferences directory to ask for, so the places are named: the settings, the
 # extra settings and the saved games.)
 exec "$dir/chocolate-doom" ${iwad:+-iwad "$iwad"} -window -geometry 640x480 \
