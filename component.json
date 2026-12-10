@@ -1,0 +1,32 @@
+{
+  "name": "ossys-games",
+  "licence": "GPL-2.0-or-later",
+  "required": false,
+  "needs": [
+    "ossys",
+    "ossys-lgpl"
+  ],
+  "ports": [
+    "lincity-ng",
+    "openttd",
+    "chocolate-doom",
+    "lincity-x11",
+    "widelands"
+  ],
+  "apps": [
+    "Games/!Doom",
+    "Games/!Doom2",
+    "Games/!LinCity",
+    "Games/!LinCityX",
+    "Games/!OpenTTD",
+    "Games/!Widelands"
+  ],
+  "bundles": [],
+  "iconsets": [],
+  "tests": [
+    "tests/checkpoint.test.ts",
+    "tests/media.test.ts",
+    "tests/sdl.spec.ts",
+    "tests/x.spec.ts"
+  ]
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for Doom 2 (Freedoom: Phase 2, run by !Doom): its sprite.
+filer sprites "$APP/!Sprites"

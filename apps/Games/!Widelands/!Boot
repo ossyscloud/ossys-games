@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for Widelands: its sprite (staged with the game by components/ossys-games/ports/widelands).
+filer sprites "$APP/!Sprites"

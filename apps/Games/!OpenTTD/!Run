@@ -1,0 +1,14 @@
+#!/bin/sh
+# OpenTTD, the transport simulation game (components/ossys-games/ports/openttd; GPL-2.0, its licences and those
+# of its base graphics, OpenGFX, sounds, OpenSFX, and music, OpenMSX, in doc/ and baseset/ beside this
+# file), in a 960 by 540 window, with SDL's video and sound, and music played by FluidSynth through
+# the soundfont /usr/share/soundfonts/default.sf2. Its settings, saved games and
+# screenshots are kept under $HOME (/home is lost on reload); what it says goes to /tmp/OpenTTD.log.
+# The first time, it is told not to ask about its survey: it could not send one (no content
+# download or survey without libcurl).
+cfg="${XDG_CONFIG_HOME:-${HOME:-/home}/.config}/openttd"
+# (In a first openttd.cfg, with no version, the game reads its private settings from it.)
+if [ ! -f "$cfg/openttd.cfg" ]; then
+  mkdir -p "$cfg" && printf '[network]\nparticipate_survey = no\n' > "$cfg/openttd.cfg"
+fi
+exec "${0%/*}/openttd" -r 960x540 -v sdl -s sdl -m fluidsynth "$@" >/tmp/OpenTTD.log 2>&1

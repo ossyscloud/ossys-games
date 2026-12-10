@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for LinCity-NG: its sprite (staged with the game by components/ossys-games/ports/lincity-ng).
+filer sprites "$APP/!Sprites"

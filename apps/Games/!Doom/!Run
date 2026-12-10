@@ -1,0 +1,22 @@
+#!/bin/sh
+# Doom, as Chocolate Doom 3.1.1 (components/ossys-games/ports/chocolate-doom; GPL-2.0-or-later, its licence in
+# doc/ beside this file) with the free game data Freedoom 0.13.0 (BSD: doc/Freedoom-COPYING.txt),
+# Phase 1 by default, in a 640 by 480 window (the game's 320 by 200 at the 4:3 shape of its day,
+# doubled). Phase 2 is `!Doom2` (DOOM_GAME=freedoom2); another WAD: pass its own `-iwad`.
+# Its settings and saved games are kept under $HOME (/home is lost on reload); what it says goes
+# to /tmp/Doom.log.
+dir="${0%/*}"
+data="${XDG_DATA_HOME:-${HOME:-/home}/.local/share}/chocolate-doom"
+mkdir -p "$data"
+# Which game: DOOM_GAME names one of the WADs beside this file (!Doom2 says freedoom2); each keeps
+# its saved games in a directory of its own.
+game="${DOOM_GAME:-freedoom1}"
+case " $* " in
+  *" -iwad "*) iwad= ;;
+  *) iwad="$dir/$game.wad" ;;
+esac
+mkdir -p "$data/$game"
+# (SDL here has no preferences directory to ask for, so the places are named: the settings, the
+# extra settings and the saved games.)
+exec "$dir/chocolate-doom" ${iwad:+-iwad "$iwad"} -window -geometry 640x480 \
+  -config "$data/default.cfg" -extraconfig "$data/chocolate-doom.cfg" -savedir "$data/$game" "$@" >/tmp/Doom.log 2>&1

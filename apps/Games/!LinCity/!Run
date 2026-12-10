@@ -1,0 +1,6 @@
+#!/bin/sh
+# LinCity-NG, the city simulation game (components/ossys-games/ports/lincity-ng; GPL-2.0-or-later, its
+# licences in doc/ beside this file), in an 800 by 544 window (it fits a 1280 by 720 screen). Its saved games and settings are
+# kept under $HOME (/home is lost on reload); what it says goes to /tmp/LinCity.log.
+mkdir -p "${HOME:-/home}/.local/share/lincity-ng" "${HOME:-/home}/.config"
+exec "${0%/*}/lincity-ng" --window --size 800x544 "$@" >/tmp/LinCity.log 2>&1

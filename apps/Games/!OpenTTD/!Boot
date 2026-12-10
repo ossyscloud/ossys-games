@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for OpenTTD: its sprite (staged with the game by components/ossys-games/ports/openttd).
+filer sprites "$APP/!Sprites"

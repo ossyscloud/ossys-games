@@ -1,0 +1,3 @@
+#!/bin/sh
+# Freedoom: Phase 2, the Doom II-like game, run by !Doom beside this application.
+DOOM_GAME=freedoom2 exec /apps/Games/!Doom/!Run "$@"
