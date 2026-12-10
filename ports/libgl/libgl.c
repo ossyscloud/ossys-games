@@ -1,5 +1,5 @@
 /* libossysgl: desktop core-profile OpenGL over OpenGL ES 3.0 (toolchains/ports/gles, on WebGL 2), for programs that
- * load GL by name. Part of OSSys (BSD-3-Clause). What it covers: NOTES.md beside this file.
+ * load GL by name. Part of OSSys (GPL-2.0-or-later). What it covers: NOTES.md beside this file.
  *
  * One context, used by one thread (as OSSys's GL is): the state kept here (texture bindings, pixel-store values,
  * pixel-unpack buffers, shader stages) is that context's. */

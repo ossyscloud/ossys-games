@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # libossysgl: desktop core-profile OpenGL over OSSys's OpenGL ES 3.0 (toolchains/ports/gles, WebGL 2), for programs
-# that load GL by name. Ours (BSD-3-Clause): libgl.c and include/GL/{gl.h,ossysgl.h}. What it covers: NOTES.md.
+# that load GL by name. Ours (GPL-2.0-or-later): libgl.c and include/GL/{gl.h,ossysgl.h}. What it covers: NOTES.md.
 #
 # Installed into a prefix of its own, .cache/ports/libgl/{include,lib} (threads only, as SDL is), and not into
 # dev-threads: a <GL/gl.h> there would make other ports' configure scripts believe desktop GL exists. Nothing goes in

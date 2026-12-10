@@ -7,8 +7,8 @@
 # carries (data/i18n/fonts) under theirs, beside them. A separate program with its own data, built here
 # from its own sources with the changes below, the licences in its doc directory with a note of the
 # source, this recipe and its files, and the changes as a patch; nothing of it is linked into or copied
-# into OSSys's own code. OSSys's small files linked into it are our own
-# (BSD-3-Clause): glcompat/ (below), openurl.c (below) and toolchains/ports/common/logto.c (OSSYS_LOG_TO, so that !Run is
+# into OSSys's own code. OSSys's small files linked into it are our own:
+# glcompat/ (below) and openurl.c (below), GPL-2.0-or-later, and toolchains/ports/common/logto.c (BSD-3-Clause; OSSYS_LOG_TO, so that !Run is
 # of the plain form).
 # packfs/pack_filesystem.{h,cc}, which read its packed data (below), are written for Widelands and added
 # to its sources, so they are part of it: GPL-2.0-or-later.
@@ -271,7 +271,7 @@ ossys/packfs/hooks.py make them, with the reasons:
   directory when the packs are there), src/io/filesystem/layered_filesystem.cc (a map's directory may come from a
   layer that cannot be written), src/base/i18n.cc (tinygettext reads the translations through the game's
   filesystem) and src/ui_fsmenu/options.cc (the list of languages likewise).
-Files of OSSys's own, under BSD-3-Clause, are built into the program with it: ossys/openurl.c (SDL_OpenURL's
+Files of OSSys's own are built into the program with it, under GPL-2.0-or-later but for the last, which is BSD-3-Clause: ossys/openurl.c (SDL_OpenURL's
 system half, starting xdg-open by posix_spawnp rather than fork: it replaces SDL_sysurl.o in a copy of SDL's
 library made for this program), ossys/glcompat (a stand-in for GLEW over OpenGL ES), and OSSys's log redirection
 (OSSys's toolchains/ports/common/logto.c). ossys/build.sh gives the configuration: Widelands' CMake and ninja, as a

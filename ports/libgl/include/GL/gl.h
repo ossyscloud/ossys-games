@@ -1,5 +1,5 @@
 /* Desktop OpenGL's <GL/gl.h> for programs that load GL by name (a GetProcAddress), over OSSys's OpenGL ES 3.0
- * (toolchains/ports/gles, on WebGL 2). Part of OSSys (BSD-3-Clause); see components/ossys-games/ports/libgl/NOTES.md.
+ * (toolchains/ports/gles, on WebGL 2). Part of OSSys (GPL-2.0-or-later); see components/ossys-games/ports/libgl/NOTES.md.
  *
  * It has GL's types and enumerants (OpenGL ES 3's, which are desktop GL's values, plus the few of GL 1.1 that ES
  * lacks) and the prototypes of GL 1.0 and 1.1 in their desktop form. A program adds <GL/glext.h> (Khronos's, its

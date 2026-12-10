@@ -1,4 +1,4 @@
-/* SDL_OpenURL's system half for Widelands on OSSys (OSSys's own; BSD-3-Clause).
+/* SDL_OpenURL's system half for Widelands on OSSys (OSSys's own; GPL-2.0-or-later).
  *
  * SDL's (src/misc/unix/SDL_sysurl.c) forks, then vforks, to run xdg-open. Widelands is built with -ossys-sjlj,
  * which has no Asyncify and cannot fork (ossys-cc refuses the link). Linked before libSDL2.a, this definition

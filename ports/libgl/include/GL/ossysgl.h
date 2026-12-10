@@ -1,5 +1,5 @@
 /* libossysgl: desktop core-profile OpenGL, as much of it as maps onto OpenGL ES 3.0 (OSSys's GL, on WebGL 2).
- * Part of OSSys (BSD-3-Clause); what it covers and what it does not is in components/ossys-games/ports/libgl/NOTES.md.
+ * Part of OSSys (GPL-2.0-or-later); what it covers and what it does not is in components/ossys-games/ports/libgl/NOTES.md.
  *
  * A program that loads GL by name (SDL_GL_GetProcAddress, glad, a table of its own) asks this function instead:
  * it gives the translation where desktop GL and ES differ (shaders, 1D textures, BGRA uploads, pixel-unpack

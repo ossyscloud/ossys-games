@@ -1,4 +1,4 @@
-/* The calls of GL/glew.h made over OpenGL ES 3.0: see there. Part of OSSys (BSD-3-Clause). */
+/* The calls of GL/glew.h made over OpenGL ES 3.0: see there. Part of OSSys (GPL-2.0-or-later). */
 #include <GLES3/gl3.h>
 #include <stdlib.h>
 #include <string.h>

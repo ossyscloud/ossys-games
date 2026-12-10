@@ -10,7 +10,7 @@
  *   glTexImage2D     a GL_INTENSITY texture is uploaded as RGBA with every channel the red one;
  *   glGetTexImage    read back through a framebuffer (ES has none), the size kept at upload;
  *   glDrawBuffer     GL_BACK is the only one ES has to draw to, and it is already chosen.
- * Part of OSSys (BSD-3-Clause); compiled into the Widelands program, a separate GPL work. */
+ * Part of OSSys (GPL-2.0-or-later); compiled into the Widelands program, a separate GPL work. */
 #ifndef OSSYS_GLCOMPAT_GLEW_H
 #define OSSYS_GLCOMPAT_GLEW_H
 

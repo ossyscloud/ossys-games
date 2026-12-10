@@ -6,7 +6,7 @@ OpenTTD and Widelands, and libossysgl (libgl), the desktop OpenGL over OpenGL
 ES that the games use. OpenTTD's music plays through ossys-lgpl's FluidSynth.
 
 Licence: GPL (each game's own). NOTICE says which files are under which
-licence; the recipes and tests are OSSys's own, BSD-3-Clause.
+licence; OSSys's own files here (the recipes, the scripts, the applications and the tests) are under GPL-2.0-or-later, as the component is.
 
 Optional: an image built without it simply has none of its applications. It
 builds on the base and on ossys-lgpl.
