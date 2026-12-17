@@ -11,7 +11,7 @@ test("the original LinCity runs from /apps/Games as an X window: its opening scr
   await page.setViewportSize({ width: 1600, height: 1000 });
   await boot(page);
   await page.locator('#iconbar .icon[data-icon-name="Apps"]').click();
-  const viewer = (path: string) => page.locator(`.window[data-kind="icons"]`).filter({ has: page.locator(".title", { hasText: new RegExp(`^${path}( —.*)?$`) }) });
+  const viewer = (path: string) => page.locator(`.window[data-kind="icons"][data-help="${path}"]`);
   const item = (win: Locator, name: string) => win.locator(".item").filter({ has: page.locator("span", { hasText: new RegExp(`^${name}$`) }) });
   await item(viewer("/apps"), "Games").dblclick();
   await item(viewer("/apps/Games"), "!LinCityX").dblclick();
