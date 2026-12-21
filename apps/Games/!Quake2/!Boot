@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for Quake II: its sprite.
+filer sprites "$APP/!Sprites"

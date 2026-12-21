@@ -1,0 +1,27 @@
+#!/bin/sh
+# Quake II, as Yamagi Quake II 8.80 (components/ossys-games/ports/yquake2; GPL-2.0-or-later, its licence in doc/
+# beside this file), drawn by OpenGL ES 3 on WebGL 2, with SDL's sound.
+# The game data is the player's own and is not part of OSSys: the baseq2 directory of a copy of Quake II (the full
+# game's, or the free demo's) in ~/Quake2, so that ~/Quake2/baseq2/pak0.pak is there. Without it this says so and
+# stops. Settings and saved games are kept in ~/.local/share/YamagiQ2 (/home is lost on reload unless it is kept in
+# Dropbox or a folder of the computer); what the game says goes to the system log under "Quake2" (`logread -e Quake2`).
+data="${HOME:-/home}/Quake2"
+if [ ! -f "$data/baseq2/pak0.pak" ]; then
+  cat <<TEXT
+Quake II needs its game data, which is not part of OSSys.
+
+Copy the baseq2 directory of your own Quake II into $data, so that
+$data/baseq2/pak0.pak is there (the full game also has pak1.pak
+and pak2.pak, and may have players and video directories: copy them
+all), then run !Quake2 again. The file names must be in lower case.
+
+The free demo of Quake II works too: its pak0.pak (in Install/Data/baseq2
+of the demo's archive) goes in the same place.
+TEXT
+  exit 1
+fi
+# (The game makes its own directory there, but not the ones above it.)
+mkdir -p "${XDG_DATA_HOME:-${HOME:-/home}/.local/share}"
+# (Only the OpenGL ES 3 renderer is there: the one asked for at every start, whatever the video menu last chose. A
+# window of one of the desktop's pixels to each of the game's: on a dense screen a finer one would cost the drawing.)
+SDL_VIDEO_HIGHDPI_DISABLED=1 OSSYS_LOG_TO=syslog:Quake2 exec "$APP/quake2" -datadir "$data" +set vid_renderer gles3 "$@"

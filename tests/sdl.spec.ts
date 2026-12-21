@@ -1,5 +1,6 @@
-// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Doom and Widelands from /apps/Games.
+// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Doom, Widelands and Quake II from /apps/Games.
 // Moved from the base's tests/e2e/sdl.spec.ts with the split.
+import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { boot, item, openTerminal, sh, viewer } from "@ossys/test-kit/e2e";
 
@@ -195,4 +196,39 @@ test("Widelands shows its error box for a missing scenario and exits cleanly", a
   await win.locator("canvas").focus();
   await page.keyboard.press("Enter");
   await expect.poll(told, { timeout: 60_000, intervals: [2000] }).toMatch(/exit 0/);
+});
+
+// Yamagi Quake II (components/ossys-games/ports/yquake2): its renderer and game.so loaded by dlopen, drawn by OpenGL ES 3.
+// Without the player's data, !Quake2 says what to copy where. With it (the demo's pak0.pak, which no test fetches: put
+// it in .cache/quake2/baseq2 or name it in OSSYS_QUAKE2_PAK), uploaded to ~/Quake2/baseq2, it opens its window and draws.
+test("Quake II says what data it needs, and with the demo's draws its window", async ({ page }) => {
+  test.setTimeout(300_000);
+  await boot(page);
+  await page.locator('#iconbar .icon[data-icon-name="Apps"]').click();
+  await item(viewer(page, "/apps"), "Games").dblclick();
+  const games = viewer(page, "/apps/Games");
+  await item(games, "!Quake2").dblclick();
+  await expect(page.locator('.window[data-kind="terminal"] .window-text')).toContainText("Quake II needs its game data", { timeout: 60_000 });
+  const pak = process.env.OSSYS_QUAKE2_PAK ?? "/workspace/.cache/quake2/baseq2/pak0.pak";
+  test.skip(!existsSync(pak), "no Quake II data");
+  await page.locator('.window[data-kind="terminal"] .close').click();
+  const term = await openTerminal(page);
+  await sh(page, term, "mkdir -p ~/Quake2/baseq2 && filer open ~/Quake2/baseq2");
+  const dir = viewer(page, "/home/Quake2/baseq2");
+  const chooser = page.waitForEvent("filechooser");
+  await dir.locator(".content").click({ button: "right" });
+  await page.locator('.menu > .entry[data-text="Upload"]').hover();
+  await page.locator('.menu .entry[data-text="Files..."]').click();
+  await (await chooser).setFiles(pak);
+  await expect(item(dir, "pak0.pak")).toBeVisible({ timeout: 120_000 });
+  await item(games, "!Quake2").dblclick();
+  const win = page.locator('.window[data-kind="canvas"]').filter({ has: page.locator('.title:text-is("Yamagi Quake II 8.80 - OpenGL ES 3.0")') });
+  await expect(win).toBeVisible({ timeout: 120_000 });
+  // (The demo plays behind the menu: a picture with some light in it, not a black or empty window.)
+  await expect.poll(() => win.locator("canvas").evaluate((c) => {
+    const el = c as HTMLCanvasElement, d = el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data;
+    let lit = 0;
+    for (let i = 0; i < d.length; i += 4 * 97) if (d[i]! + d[i + 1]! + d[i + 2]! > 120) lit++;
+    return lit;
+  }), { timeout: 120_000 }).toBeGreaterThan(50);
 });

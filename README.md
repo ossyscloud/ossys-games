@@ -2,7 +2,7 @@
 
 The GPL games: a component of OSSys. It holds
 Chocolate Doom with Freedoom, LinCity-NG, the original LinCity (under X),
-OpenTTD and Widelands. OpenTTD's music plays through ossys-lgpl's FluidSynth.
+OpenTTD, Widelands and Yamagi Quake II (the player's own game data). OpenTTD's music plays through ossys-lgpl's FluidSynth.
 
 Licence: GPL (each game's own). NOTICE says which files are under which
 licence; OSSys's own files here (the recipes, the scripts, the applications and the tests) are under GPL-2.0-or-later, as the component is.
@@ -39,7 +39,7 @@ and `pnpm check:full` always, in both browsers. The base's own tests do not
 assume this component. The recipes' own tests (`ports/<name>/test/run.ts`) are
 run by hand with node, as each says. `component.json`'s `tests` lists them all.
 
-Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
+Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands, Quake II), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
 
 ## Where it lives
 
