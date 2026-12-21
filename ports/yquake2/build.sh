@@ -11,7 +11,10 @@
 # program.
 #
 # No game data: Quake II's is the user's own (the full game's baseq2, or the free demo's), and the application looks
-# for it in ~/Quake2/baseq2 (!Run says so when there is none). Nothing of it is in the image.
+# for it in ~/Quake2/baseq2 (!Run says so when there is none). Nothing of it is in the image. Nor is the music, which
+# is Ogg Vorbis files of the player's own (ripped from the CD into ~/Quake2/baseq2/music as 02.ogg to 11.ogg, or GOG's
+# music directory as ~/Quake2/music, Track02.ogg to Track21.ogg): the release always builds src/client/sound/ogg.c,
+# which decodes them with the stb_vorbis it carries, so music needs no library and no definition of its own.
 #
 # How it is built: as upstream builds it on Linux, three pieces. The program (`quake2`: client, server, sound by SDL,
 # input by SDL) loads its renderer, `ref_gles3.so`, from its own directory when the video starts, and the game's
@@ -112,7 +115,7 @@ install -m 755 "$build/quake2" "$stage/quake2"
 install -m 644 "$build/ref_gles3.so" "$stage/ref_gles3.so"
 install -m 644 "$build/game.so" "$stage/baseq2/game.so"
 install -m 644 "$src/LICENSE" "$stage/doc/LICENSE"
-install -m 644 "$src/README.md" "$src/CHANGELOG" "$stage/doc/"
+install -m 644 "$src/README.md" "$src/CHANGELOG" "$src/doc/020_installation.md" "$stage/doc/"
 # A note of the source (the GPL asks it of whoever distributes the program): the release, and what is linked in, with
 # this recipe copied beside it and the libraries' licences in libraries/.
 mkdir -p "$stage/doc/ossys" "$stage/doc/libraries"
@@ -125,6 +128,11 @@ cat > "$stage/doc/SOURCE" <<EOT
 Yamagi Quake II $version, as built for OSSys: the program /apps/Games/!Quake2/quake2, its OpenGL ES 3 renderer
 ref_gles3.so, and the game's code baseq2/game.so (Quake II's own game, "baseq2"). No game data is shipped: Quake II's
 is the player's own.
+
+Nor is music shipped. The game plays the CD's tracks as Ogg Vorbis files of the player's own, decoded by the
+stb_vorbis Yamagi Quake II carries: tracks ripped from the CD go in ~/Quake2/baseq2/music as 02.ogg to 11.ogg, and the
+GOG release's music directory goes beside baseq2, as ~/Quake2/music with Track02.ogg to Track21.ogg in it
+(020_installation.md, here, says how to rip them). The game's menu has the music's switch and volume (Options).
 
 Yamagi Quake II is free software under the GNU General Public License, version 2 or (at your option) any later
 version; LICENSE, here, gives it and the licences of the code it carries (miniz, stb, glad).

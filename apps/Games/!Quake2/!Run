@@ -3,8 +3,10 @@
 # beside this file), drawn by OpenGL ES 3 on WebGL 2, with SDL's sound.
 # The game data is the player's own and is not part of OSSys: the baseq2 directory of a copy of Quake II (the full
 # game's, or the free demo's) in ~/Quake2, so that ~/Quake2/baseq2/pak0.pak is there. Without it this says so and
-# stops. Settings and saved games are kept in ~/.local/share/YamagiQ2 (/home is lost on reload unless it is kept in
-# Dropbox or a folder of the computer); what the game says goes to the system log under "Quake2" (`logread -e Quake2`).
+# stops. Music, the player's own as well, is Ogg Vorbis in ~/Quake2/baseq2/music (02.ogg to 11.ogg, from the CD) or
+# ~/Quake2/music (Track02.ogg to Track21.ogg, GOG's layout). Settings and saved games are kept in
+# ~/.local/share/YamagiQ2 (/home is lost on reload unless it is kept in Dropbox or a folder of the computer); what the
+# game says goes to the system log under "Quake2" (`logread -e Quake2`).
 data="${HOME:-/home}/Quake2"
 if [ ! -f "$data/baseq2/pak0.pak" ]; then
   cat <<TEXT
@@ -17,6 +19,12 @@ all), then run !Quake2 again. The file names must be in lower case.
 
 The free demo of Quake II works too: its pak0.pak (in Install/Data/baseq2
 of the demo's archive) goes in the same place.
+
+Music is your own too, as Ogg Vorbis files: tracks ripped from the CD
+as $data/baseq2/music/02.ogg to 11.ogg, or the GOG
+release's music directory as $data/music (Track02.ogg to
+Track21.ogg, beside baseq2, not in it). Without them the game is silent
+but for its sounds.
 TEXT
   exit 1
 fi
