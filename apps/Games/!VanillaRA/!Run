@@ -1,0 +1,41 @@
+#!/bin/sh
+# VanillaRA: Vanilla Conquer's program for the game data of Red Alert (1996), as modified for OSSys
+# (components/ossys-games/ports/vanilla-conquer; GPL-3.0 with additional terms under its section 7, in
+# doc/License.txt beside this file; doc/SOURCE says what was changed). Not the original program, and not
+# made or endorsed by Electronic Arts or the Vanilla Conquer project.
+# The game data is the player's own and is not part of OSSys: the .mix files of the game's CD (the
+# publisher gave the game away as freeware) or of its demo in ~/VanillaRA, so that ~/VanillaRA/redalert.mix
+# is there. Without it this says so and stops. Settings and saved games are kept in
+# ~/.config/vanilla-conquer/vanillara (/home is lost on reload unless it is kept in Dropbox or a folder
+# of the computer); what the game says goes to the system log under "VanillaRA" (`logread -e VanillaRA`).
+data="${HOME:-/home}/VanillaRA"
+if [ ! -f "$data/redalert.mix" ]; then
+  cat <<TEXT
+VanillaRA needs the game data of Red Alert, which is not part of OSSys.
+
+Copy the .mix files of your own copy of the game (the 1996 game's CD,
+which its publisher later gave away as freeware, or its demo) into
+$data, so that $data/redalert.mix
+is there, then run !VanillaRA again. From the CD: redalert.mix (in
+its install directory) and main.mix; or the files main.mix holds
+(conquer.mix, general.mix, sounds.mix, temperat.mix and the rest).
+The file names must be in lower case.
+TEXT
+  exit 1
+fi
+# Its settings: on the first run, those of the data's own redalert.ini (if it has one), with a window of
+# the game's size (640 by 400), which the desktop scales as the window is sized (SDL_OSSYS_FIT),
+# 60 frames a second, and the desktop's own pointer in place of the game's raw input (which would lock the
+# pointer to the window; a strategy game in a window wants the pointer as it is).
+conf="${XDG_CONFIG_HOME:-${HOME:-/home}/.config}/vanilla-conquer/vanillara"
+mkdir -p "$conf"
+if [ ! -f "$conf/redalert.ini" ]; then
+  [ -f "$data/redalert.ini" ] && cp "$data/redalert.ini" "$conf/redalert.ini"
+  grep -qi '^\[Video\]' "$conf/redalert.ini" 2>/dev/null \
+    || printf '\n[Video]\nWindowed=yes\nWindowWidth=640\nWindowHeight=400\nFrameLimit=60\n' >> "$conf/redalert.ini"
+  grep -qi '^\[Mouse\]' "$conf/redalert.ini" \
+    || printf '\n[Mouse]\nRawInput=no\n' >> "$conf/redalert.ini"
+fi
+# (It reads the game data from the directory it starts in.)
+cd "$data" || exit 1
+SDL_OSSYS_FIT=1 SDL_VIDEO_HIGHDPI_DISABLED=1 OSSYS_LOG_TO=syslog:VanillaRA exec "$APP/vanillara" "$@"

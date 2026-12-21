@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for VanillaRA: its sprite.
+filer sprites "$APP/!Sprites"

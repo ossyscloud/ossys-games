@@ -12,7 +12,8 @@
     "chocolate-doom",
     "lincity-x11",
     "widelands",
-    "yquake2"
+    "yquake2",
+    "vanilla-conquer"
   ],
   "apps": [
     "Games/!Doom",
@@ -21,6 +22,8 @@
     "Games/!LinCityX",
     "Games/!OpenTTD",
     "Games/!Quake2",
+    "Games/!VanillaRA",
+    "Games/!VanillaTD",
     "Games/!Widelands"
   ],
   "bundles": [],

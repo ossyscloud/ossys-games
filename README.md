@@ -2,7 +2,7 @@
 
 The GPL games: a component of OSSys. It holds
 Chocolate Doom with Freedoom, LinCity-NG, the original LinCity (under X),
-OpenTTD, Widelands and Yamagi Quake II (the player's own game data). OpenTTD's music plays through ossys-lgpl's FluidSynth.
+OpenTTD, Widelands, Yamagi Quake II and Vanilla Conquer's VanillaTD and VanillaRA (these three with the player's own game data). OpenTTD's music plays through ossys-lgpl's FluidSynth; Quake II's is the player's own Ogg Vorbis files, the CD's tracks in `~/Quake2/baseq2/music` (`02.ogg` to `11.ogg`) or GOG's in `~/Quake2/music` (`Track02.ogg` to `Track21.ogg`).
 
 Licence: GPL (each game's own). NOTICE says which files are under which
 licence; OSSys's own files here (the recipes, the scripts, the applications and the tests) are under GPL-2.0-or-later, as the component is.
@@ -39,7 +39,7 @@ and `pnpm check:full` always, in both browsers. The base's own tests do not
 assume this component. The recipes' own tests (`ports/<name>/test/run.ts`) are
 run by hand with node, as each says. `component.json`'s `tests` lists them all.
 
-Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands, Quake II), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
+Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD and VanillaRA), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
 
 ## Where it lives
 

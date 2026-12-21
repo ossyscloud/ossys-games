@@ -35,6 +35,11 @@ ports/widelands/packfs/pack_filesystem.cc, pack_filesystem.h, hooks.py
 ports/lincity-ng, ports/openttd
     Edits made in place by build.sh: LinCity-NG GPL-2.0-or-later, OpenTTD
     GPL-2.0-only.
+ports/vanilla-conquer/soundio_sdl.cpp
+    Added to Vanilla Conquer's sources and compiled into it: GPL-3.0 with the
+    additional terms under its section 7 that Vanilla Conquer's License.txt
+    gives, as Vanilla Conquer; and the edit build.sh makes in place to its
+    common/CMakeLists.txt.
 
 Everything else here is OSSys's own, under GPL-2.0-or-later: Widelands' glcompat/,
 openurl.c and pack.py, the scripts beside the recipes and the wait-path lists.

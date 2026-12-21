@@ -1,0 +1,47 @@
+#!/bin/sh
+# VanillaTD: Vanilla Conquer's program for the game data of Tiberian Dawn (1995), as modified for OSSys
+# (components/ossys-games/ports/vanilla-conquer; GPL-3.0 with additional terms under its section 7, in
+# doc/License.txt beside this file; doc/SOURCE says what was changed). Not the original program, and not
+# made or endorsed by Electronic Arts or the Vanilla Conquer project.
+# The game data is the player's own and is not part of OSSys: the .mix files of the game's CD (the
+# publisher gave the game away as freeware) in ~/VanillaTD, so that ~/VanillaTD/conquer.mix is there,
+# or those of its DOS demo (demo.mix and the rest), which it plays at the demo's 320 by 200. Without
+# it this says so and stops. Settings and saved games are kept in ~/.config/vanilla-conquer/vanillatd
+# (/home is lost on reload unless it is kept in Dropbox or a folder of the computer); what the game
+# says goes to the system log under "VanillaTD" (`logread -e VanillaTD`).
+data="${HOME:-/home}/VanillaTD"
+if [ ! -f "$data/conquer.mix" ] && [ ! -f "$data/demo.mix" ]; then
+  cat <<TEXT
+VanillaTD needs the game data of Tiberian Dawn, which is not part of
+OSSys.
+
+Copy the .mix files of your own copy of the game (the 1995 game's CD,
+or the Gold edition's, which its publisher later gave away as
+freeware) into $data, so that
+$data/conquer.mix is there, then run !VanillaTD again. Copy every
+.mix file of the CD (conquer.mix, general.mix, desert.mix,
+temperat.mix, winter.mix, sounds.mix, speech.mix, scores.mix,
+movies.mix and the rest). The file names must be in lower case.
+
+The game's DOS demo works too: copy its .mix files (demo.mix,
+demol.mix, demom.mix, sounds.mix, speech.mix, aud.mix) into the same
+place.
+TEXT
+  exit 1
+fi
+# Its settings: on the first run, those of the data's own conquer.ini (if it has one), with a window of
+# the game's size (640 by 400; the demo's 320 by 200 doubled), which the desktop scales as the window is sized (SDL_OSSYS_FIT),
+# 60 frames a second, and the desktop's own pointer in place of the game's raw input (which would lock the
+# pointer to the window; a strategy game in a window wants the pointer as it is).
+conf="${XDG_CONFIG_HOME:-${HOME:-/home}/.config}/vanilla-conquer/vanillatd"
+mkdir -p "$conf"
+if [ ! -f "$conf/conquer.ini" ]; then
+  [ -f "$data/conquer.ini" ] && cp "$data/conquer.ini" "$conf/conquer.ini"
+  grep -qi '^\[Video\]' "$conf/conquer.ini" 2>/dev/null \
+    || printf '\n[Video]\nWindowed=yes\nWindowWidth=640\nWindowHeight=400\nFrameLimit=60\n' >> "$conf/conquer.ini"
+  grep -qi '^\[Mouse\]' "$conf/conquer.ini" \
+    || printf '\n[Mouse]\nRawInput=no\n' >> "$conf/conquer.ini"
+fi
+# (It reads the game data from the directory it starts in.)
+cd "$data" || exit 1
+SDL_OSSYS_FIT=1 SDL_VIDEO_HIGHDPI_DISABLED=1 OSSYS_LOG_TO=syslog:VanillaTD exec "$APP/vanillatd" "$@"

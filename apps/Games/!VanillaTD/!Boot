@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for VanillaTD: its sprite.
+filer sprites "$APP/!Sprites"
