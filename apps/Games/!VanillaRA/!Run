@@ -25,16 +25,15 @@ TEXT
 fi
 # Its settings: on the first run, those of the data's own redalert.ini (if it has one), with a window of
 # the game's size (640 by 400), which the desktop scales as the window is sized (SDL_OSSYS_FIT),
-# 60 frames a second, and the desktop's own pointer in place of the game's raw input (which would lock the
-# pointer to the window; a strategy game in a window wants the pointer as it is).
+# and 60 frames a second. The mouse is the game's raw input, its own default: the desktop's pointer lock
+# while a mission is played (the browser's Escape lets the pointer go, a press in the window takes it
+# again); [Mouse] RawInput=no in the ini gives the desktop's own pointer instead.
 conf="${XDG_CONFIG_HOME:-${HOME:-/home}/.config}/vanilla-conquer/vanillara"
 mkdir -p "$conf"
 if [ ! -f "$conf/redalert.ini" ]; then
   [ -f "$data/redalert.ini" ] && cp "$data/redalert.ini" "$conf/redalert.ini"
   grep -qi '^\[Video\]' "$conf/redalert.ini" 2>/dev/null \
     || printf '\n[Video]\nWindowed=yes\nWindowWidth=640\nWindowHeight=400\nFrameLimit=60\n' >> "$conf/redalert.ini"
-  grep -qi '^\[Mouse\]' "$conf/redalert.ini" \
-    || printf '\n[Mouse]\nRawInput=no\n' >> "$conf/redalert.ini"
 fi
 # (It reads the game data from the directory it starts in.)
 cd "$data" || exit 1
