@@ -88,6 +88,15 @@ unpack https://cdn.openttd.org/openmsx-releases/0.4.2/openmsx-0.4.2-all.zip 5a42
 msx_source="$ports/openmsx-0.4.2-source.tar.xz"
 [ -f "$msx_source" ] || curl -fsSL -o "$msx_source" https://cdn.openttd.org/openmsx-releases/0.4.2/openmsx-0.4.2-source.tar.xz
 echo "0f5196f9045c9123ed9207930a73871811654e46e7de2d079be8f8ee501ba840  $msx_source" | sha256sum -c - >/dev/null
+# The sources of OpenGFX's compiled .grf files and of OpenSFX's packed sounds (in the SOURCE note below), fetched into
+# the cache only, not used here: so that a site's mirror of the releases (ADR 0111) holds them beside the rest. Either
+# failing (GitHub's archive of a tag is made on demand, and its bytes are not promised) says so and stops nothing.
+keep_source() {
+  [ -f "$1" ] || curl -fsSL -o "$1" "$2" || { rm -f "$1"; echo "port: openttd: could not fetch $2 (only a site's mirror misses it)" >&2; return 0; }
+  echo "$3  $1" | sha256sum -c - >/dev/null 2>&1 || { rm -f "$1"; echo "port: openttd: $2 is not the archive pinned (only a site's mirror misses it)" >&2; }
+}
+keep_source "$ports/OpenGFX-8.0.tar.gz" https://github.com/OpenTTD/OpenGFX/archive/refs/tags/8.0.tar.gz 0c3575cf70fb3ccaa2c2a8d3525598d10534a1f4401fa70a98814ecab5287e56
+keep_source "$ports/opensfx-1.0.3-source.tar.xz" https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-source.tar.xz 43cacb3ca2d86e5729d19c7fcf2533e1bb9c9a32a39f515cf6cbe665ec32635c
 
 # Every C++ file: fmt and other headers count on <cstdlib> having been included by some other
 # standard header, which libc++ does not do.
@@ -194,7 +203,8 @@ readme, which are also here (opengfx/, opensfx/, openmsx/).
                  https://github.com/OpenTTD/OpenGFX/archive/refs/tags/8.0.tar.gz
                  11688335 bytes, SHA-256 0c3575cf70fb3ccaa2c2a8d3525598d10534a1f4401fa70a98814ecab5287e56
                  (as fetched on 9 December 2026; the project publishes no checksum of it).
-    That source is not in the image. Its complete source, upstream's repository with the tag 8.0 (that commit), is
+    That source is not in the image; where a site serves OSSys, that archive is kept with the other releases (its
+    Source code page, source.html, says where). Its complete source, upstream's repository with the tag 8.0 (that commit), is
     also kept by the OSSys project, which distributes this copy of OpenGFX:
                  https://github.com/ossyscloud/OpenGFX
 
@@ -203,7 +213,8 @@ readme, which are also here (opengfx/, opensfx/, openmsx/).
     the readme credits each sound's author and source).
     As shipped:  https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip
                  SHA-256 e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759
-    Its source (the sounds before they were packed into opensfx.cat, and the build files), not shipped:
+    Its source (the sounds before they were packed into opensfx.cat, and the build files), not in the image, but
+    kept with the other releases where a site serves OSSys (its Source code page, source.html, says where):
                  https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-source.tar.xz
                  9943616 bytes, SHA-256 43cacb3ca2d86e5729d19c7fcf2533e1bb9c9a32a39f515cf6cbe665ec32635c
 

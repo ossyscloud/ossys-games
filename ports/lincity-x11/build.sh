@@ -31,7 +31,7 @@ for f in libX11.a libXext.a libpng.a libz.a; do
   [ -f "$ports/dev/lib/$f" ] || { echo "port: lincity-x11 needs $f: run the X and zlib/libpng recipes first" >&2; exit 1; }
 done
 
-url=https://deb.debian.org/debian/pool/main/l/lincity/lincity_$version.orig.tar.gz sha=7b4cbd11ffd4cbed79a0aadb25f2b1c34e25a8201182fbb259ce2f450fe5015d
+url=https://snapshot.debian.org/archive/debian/20050312T000000Z/pool/main/l/lincity/lincity_$version.orig.tar.gz sha=7b4cbd11ffd4cbed79a0aadb25f2b1c34e25a8201182fbb259ce2f450fe5015d
 src="$(fetch "$url" "$sha")"
 build="$src/ossys-build"
 mkdir -p "$build"

@@ -47,3 +47,20 @@ ports/vanilla-conquer/soundio_sdl.cpp
 
 Everything else here is OSSys's own, under GPL-2.0-or-later: Widelands' glcompat/,
 openurl.c and pack.py, the scripts beside the recipes and the wait-path lists.
+
+Programs' licences, by recipe
+
+The licence of what each recipe here builds, as the image carries it (the
+program's own; several where a recipe builds several, or links in
+another's). The base's licences recipe reads this list into
+/usr/share/doc/SOURCES.json and the Source code page; a recipe missing from
+it stops that recipe.
+
+    chocolate-doom    GPL-2.0-or-later; Freedoom BSD-3-Clause
+    freedoom          BSD-3-Clause
+    lincity-ng        GPL-2.0-or-later; its data CC-BY-SA; libxml++ LGPL-2.1-or-later; libxml2, libxslt, fmt MIT
+    lincity-x11       GPL-2.0-or-later
+    openttd           GPL-2.0-only; OpenGFX GPL-2.0; OpenSFX CC-BY-SA-3.0 (sounds) and GPL-2.0-or-later OR CDDL-1.1; OpenMSX GPL-2.0
+    vanilla-conquer   GPL-3.0 with the additional terms under its section 7 (modified)
+    widelands         GPL-2.0-or-later; its data as its CREDITS says; asio BSL-1.0
+    yquake2           GPL-2.0-or-later

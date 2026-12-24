@@ -76,6 +76,16 @@ instead (GPL-2.0 section 3(b), LGPL-2.1 section 6(c)), worded for instance:
     /usr/share/doc (or its application's doc/) names its release, the changes made to
     it and the recipe it was built with.
 
+Two of OpenTTD's base sets are shipped compiled, and their sources are archives of their
+own, which the OpenTTD recipe fetches into the build's cache (not into the image) so that a
+site's mirror of the releases holds them with the rest: OpenGFX's, upstream's repository at
+the tag 8.0 (https://github.com/OpenTTD/OpenGFX/archive/refs/tags/8.0.tar.gz), of which the
+OSSys project keeps a copy at https://github.com/ossyscloud/OpenGFX, which must exist
+wherever OpenGFX is served; and OpenSFX's
+(https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-source.tar.xz). OpenMSX's
+source is shipped in the application's `doc/`. The recipe's SOURCE note gives each one's
+SHA-256.
+
 ## Where it lives
 
 Its repository is named in the base's `components.json`
