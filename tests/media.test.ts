@@ -72,9 +72,11 @@ function loudest(rate: number): number {
 describe.skipIf(!ready)("FFmpeg and FluidSynth", () => {
   it.skipIf(!withGame)("OpenTTD plays its music, OpenMSX, through FluidSynth and the soundfont into its own sound", async () => {
     // (The null video driver runs the title game for a number of ticks as fast as it can, then ends: enough of them that
-    // the first song is under way, mixed into the SDL audio stream the stand-in for the page plays.)
+    // the first song is under way, mixed into the SDL audio stream the stand-in for the page plays. The song's first
+    // note comes some seconds in by the clock, not by ticks: 6,000 ticks once took that long and now pass in three
+    // seconds on a quiet machine, before it, so 20,000.)
     audio.run(1);
-    const shown = await bash(`'/${game}openttd' -v null:ticks=6000 -s sdl -m fluidsynth -d driver=1 > ottd.log 2>&1; echo status=$?; grep -o -e "Successfully loaded [a-z]* driver '[a-z]*'" -e 'Fluidsynth: samplerate [0-9]*' -e 'Could not.*' ottd.log | sort -u`, 300_000);
+    const shown = await bash(`'/${game}openttd' -v null:ticks=20000 -s sdl -m fluidsynth -d driver=1 > ottd.log 2>&1; echo status=$?; grep -o -e "Successfully loaded [a-z]* driver '[a-z]*'" -e 'Fluidsynth: samplerate [0-9]*' -e 'Could not.*' ottd.log | sort -u`, 300_000);
     audio.stop();
     expect(shown).toContain("status=0");
     expect(shown).toContain("Successfully loaded music driver 'fluidsynth'");
