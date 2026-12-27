@@ -1,0 +1,23 @@
+#!/bin/sh
+# ScummVM 2026.4.0 (components/ossys-games/ports/scummvm; GPL-3.0-or-later, its licences and a note of its
+# source in doc/ beside this file): the program that runs adventure games from their own data files.
+# The games are the player's own and none is part of OSSys: copy a game's files into a directory of
+# /home and add it with the launcher's Add Game... button, which starts in the home directory.
+# Its settings are kept in ~/.config/scummvm/scummvm.ini and saved games in ~/.local/share/scummvm/saves
+# (/home is lost on reload unless it is kept in Dropbox or a folder of the computer); what it says goes
+# to the system log under "ScummVM" (`logread -e ScummVM`), and its own log to ~/.cache/scummvm/logs.
+# Music is ScummVM's own AdLib emulation unless Options names another device: FluidSynth plays General
+# MIDI with the soundfont ScummVM carries (data/Roland_SC-55.sf2) or one named there (the system's is
+# /usr/share/soundfonts/default.sf2), and the MT-32 emulation needs the player's own ROM files.
+home="${HOME:-/home}"
+mkdir -p "${XDG_CONFIG_HOME:-$home/.config}" "${XDG_DATA_HOME:-$home/.local/share}" "${XDG_CACHE_HOME:-$home/.cache}"
+# The first time, its music device is set to its AdLib emulation (Options, Audio, Preferred device changes it;
+# "<default>" there is ScummVM's own choice, which is FluidSynth for a game that prefers General MIDI).
+conf="${XDG_CONFIG_HOME:-$home/.config}/scummvm"
+if [ ! -f "$conf/scummvm.ini" ]; then
+  mkdir -p "$conf" && printf '[scummvm]\nmusic_driver=adlib\n' > "$conf/scummvm.ini"
+fi
+# (The launcher's file browser starts in the directory the program starts in.)
+cd "$home" || exit 1
+# (One pixel to the desktop's on a dense screen: ScummVM scales its picture to the window itself.)
+SDL_VIDEO_HIGHDPI_DISABLED=1 OSSYS_LOG_TO=syslog:ScummVM exec "$APP/scummvm" "$@"

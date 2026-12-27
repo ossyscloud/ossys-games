@@ -1,4 +1,4 @@
-// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD and VanillaRA from /apps/Games.
+// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD, VanillaRA and ScummVM from /apps/Games.
 // Moved from the base's tests/e2e/sdl.spec.ts with the split.
 import { existsSync, readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -274,3 +274,123 @@ for (const game of ["TD", "RA"]) {
     }), { timeout: 120_000 }).toBeGreaterThan(50);
   });
 }
+
+// ScummVM (components/ossys-games/ports/scummvm), with no game: none is in the image, and no test has or fetches one.
+// A double-click on !ScummVM opens its launcher (640 by 480: its orange ground, the empty list, its buttons); Add
+// Game... opens its file browser, which starts in /home; Choose there finds no game and says so; Return answers that
+// (the browser is back), Escape closes the browser, and Quit ends the program, which has saved its settings: the
+// music device !Run set the first time, and the directory the browser chose.
+test("ScummVM runs from /apps/Games: its launcher, Add Game's browser at /home, keys, and Quit", async ({ page }) => {
+  test.setTimeout(180_000);
+  await boot(page);
+  await page.locator('#iconbar .icon[data-icon-name="Apps"]').click();
+  await item(viewer(page, "/apps"), "Games").dblclick();
+  await item(viewer(page, "/apps/Games"), "!ScummVM").dblclick();
+  const win = page.locator('.window[data-kind="canvas"]').filter({ has: page.locator('.title:text-is("ScummVM 2026.4.0")') });
+  await expect(win).toBeVisible({ timeout: 90_000 });
+  const canvas = win.locator("canvas");
+  /** Whether the canvas's pixel there is that colour, nearly. */
+  const is = (x: number, y: number, rgb: readonly [number, number, number]) => canvas.evaluate((c, a) => {
+    const d = (c as HTMLCanvasElement).getContext("2d")!.getImageData(a.x, a.y, 1, 1).data;
+    return Math.abs(d[0]! - a.rgb[0]) + Math.abs(d[1]! - a.rgb[1]) + Math.abs(d[2]! - a.rgb[2]) < 24;
+  }, { x, y, rgb });
+  const ground = [205, 101, 0] as const, dimmed = [98, 48, 0] as const, button = [131, 28, 0] as const, paper = [255, 242, 205] as const;
+  const shows = (...what: [number, number, readonly [number, number, number]][]) =>
+    expect.poll(async () => (await Promise.all(what.map((w) => is(...w)))).every(Boolean), { timeout: 30_000 }).toBe(true);
+  // The launcher: its ground, the empty list, and the buttons Add Game... and Quit.
+  await shows([20, 450, ground], [300, 300, paper], [515, 194, button], [515, 398, button]);
+  const at = (await canvas.boundingBox())!;
+  // Add Game...: the launcher dims behind the browser, whose Choose button is where the list was.
+  await page.mouse.click(at.x + 548, at.y + 201);
+  await shows([20, 450, dimmed], [385, 398, button]);
+  // Choose: no game in /home, says a box with an OK button, over the launcher.
+  await page.mouse.click(at.x + 433, at.y + 406);
+  await shows([20, 450, ground], [275, 247, button]);
+  // Return answers it, and the browser is back; Escape closes that.
+  await page.keyboard.press("Enter");
+  await shows([20, 450, dimmed], [275, 247, paper]);
+  await page.keyboard.press("Escape");
+  await shows([20, 450, ground], [385, 398, paper]);
+  // Quit ends it; its settings are saved under the home directory.
+  await page.mouse.click(at.x + 562, at.y + 405);
+  await expect(win).toHaveCount(0, { timeout: 30_000 });
+  // (The Terminal by its title: the console the Filer gave the program, never shown, is a window too.)
+  await page.locator('#iconbar .icon[data-icon-name="Terminal"]').click();
+  const term = page.locator('.window[data-kind="terminal"]').filter({ has: page.locator('.title:text-is("Terminal")') });
+  await expect(term.locator(".window-text")).toHaveText(/\$ $/, { timeout: 20_000 });
+  expect(await sh(page, term, "pgrep -c scummvm; grep -c -x -e music_driver=adlib -e browser_lastpath=/home ~/.config/scummvm/scummvm.ini")).toMatch(/^0\n2\n/);
+});
+
+// ScummVM's own test engine, Testbed, on a directory made for it (the files its script create-testbed-data.sh makes:
+// no game). Without interaction it tries files (read whatever the case of their names, written, a directory made),
+// saved games (written, removed, renamed, listed, in ~/.local/share/scummvm/saves), the clock, timers and mutexes.
+// Then, asked for its sound test alone, its two beeps (1 kHz sines through ScummVM's mixer) are measured at the
+// desktop's output; its questions are answered with Return.
+test("ScummVM's Testbed passes its tests of files, saved games and timers, and its beeps are heard at 1 kHz", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await boot(page);
+  const term = await openTerminal(page);
+  const files = [["test1", "file.txt"], ["Test2", "File.txt"], ["TEST3", "FILE.txt"], ["tEST4", "fILe.txt"], ["test5", "file."]];
+  const made = await sh(page, term, `cd ~ && mkdir tb && echo 'ScummVM rocks!' > tb/TESTBED && ${files.map(([d, f]) => `mkdir tb/${d} && echo 'It works!' > tb/${d}/${f}`).join(" && ")} && /apps/Games/!ScummVM/scummvm --add --path=/home/tb 2>&1 | tail -1 && echo interactive-mode=false >> .config/scummvm/scummvm.ini`, 60_000);
+  expect(made).toContain("Added 1 games");
+  const win = page.locator('.window[data-kind="canvas"]');
+  const canvas = win.locator("canvas");
+  const run = "(APP=/apps/Games/!ScummVM /apps/Games/!ScummVM/!Run testbed; echo exit $? > /tmp/tb.st) &";
+  /** A dialog of ScummVM's is drawn (their paper): Testbed's first question, or its results at the end. */
+  const dialog = () => expect.poll(() => canvas.evaluate((c) => {
+    const el = c as HTMLCanvasElement, d = el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data;
+    let paper = 0;
+    for (let i = 0; i < d.length; i += 4 * 53) if (d[i] === 255 && d[i + 1]! > 230 && d[i + 2]! > 190 && d[i + 2]! < 220) paper++;
+    return paper;
+  }), { timeout: 60_000 }).toBeGreaterThan(100);
+  /** Closes Testbed's window, which ends it and its log, and gives the log. */
+  const ended = async () => {
+    await win.locator(".close").click();
+    await expect(win).toHaveCount(0, { timeout: 30_000 });
+    await term.locator(".titlebar .title").click();
+    return sh(page, term, "wait; cat /tmp/tb.st ~/tb/testbed.log", 40_000);
+  };
+  await sh(page, term, run);
+  await expect(win).toBeVisible({ timeout: 90_000 });
+  // (Its results are shown when the tests are done.)
+  await dialog();
+  const first = await ended();
+  expect(first).toContain("exit 0\n");
+  for (const [suite, passed] of [["FS", 3], ["SaveGames", 5], ["Misc", 3]] as const) expect(first).toMatch(new RegExp(`Subsystem: ${suite} \\(Tests Executed: ${passed}\\)\\s+Passed: ${passed} Skipped: \\d+ Failed: 0`));
+  expect(first).toContain("Failed 0 out of 15");
+  expect(first).not.toMatch(/Failed: [1-9]/);
+  expect(await sh(page, term, "ls ~/.local/share/scummvm/saves | grep -c tBed")).toMatch(/^[1-9]/);
+
+  // The sound test alone, with its questions: every other suite is turned off in Testbed's own configuration file.
+  const off = ["FS", "SaveGames", "Misc", "GFX", "Events", "Image", "MIDI", "TinyGL", "Video", "Speech", "Cloud", "Networking", "Webserver", "Printing", "ImGui"];
+  const config = `${off.map((n) => `[${n}]\\nthis=false\\n`).join("")}[SoundSubsystem]\\nthis=true\\nMixSounds=false\\nMODPlayback=false\\nSampleRates=false\\nAudiocdOutput=false\\n`;
+  await sh(page, term, `rm ~/tb/testbed.log /tmp/tb.st; printf '${config}' > ~/tb/testbed.config; sed -i 's/^interactive-mode=false$/interactive-mode=true/' ~/.config/scummvm/scummvm.ini`);
+  await sh(page, term, run);
+  await expect(win).toBeVisible({ timeout: 90_000 });
+  await dialog();
+  await canvas.click({ position: { x: 5, y: 5 } });
+  type Measure = { hz: number; level: number | null };
+  const audio = () => page.evaluate(() => {
+    const a = (window as unknown as { __ossysAudio: { state(): string; measure(): Measure; streams(): { underruns: number }[] } }).__ossysAudio;
+    return { state: a.state(), measure: a.measure(), underruns: a.streams().reduce((n, s) => n + s.underruns, 0) };
+  });
+  // Proceed, OK (the left beep), Yes (the right beep), Yes: a Return each 1.2 s, the output sampled between.
+  let best: Measure = { hz: 0, level: null }, underruns = 0, state = "";
+  for (let key = 0; key < 4; key++) {
+    await page.keyboard.press("Enter");
+    for (let i = 0; i < 12; i++) {
+      const now = await audio();
+      if (typeof now.measure.level === "number" && now.measure.level > (best.level ?? -Infinity)) best = now.measure;
+      underruns = Math.max(underruns, now.underruns);
+      state = now.state;
+      await page.waitForTimeout(100);
+    }
+  }
+  expect(await ended()).toMatch(/Executing Test: SimpleBeeps\s+Result: Passed/);
+  info.annotations.push({ type: "Testbed's beeps", description: JSON.stringify({ state, ...best, underruns }) });
+  // (A browser that cannot run an audio context here plays nothing to measure.)
+  if (state !== "running") return;
+  expect(best.hz).toBeGreaterThan(900);
+  expect(best.hz).toBeLessThan(1100);
+  expect(best.level).toBeGreaterThan(-60);
+});

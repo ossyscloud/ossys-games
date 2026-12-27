@@ -13,7 +13,8 @@
     "lincity-x11",
     "widelands",
     "yquake2",
-    "vanilla-conquer"
+    "vanilla-conquer",
+    "scummvm"
   ],
   "apps": [
     "Games/!Doom",
@@ -22,6 +23,7 @@
     "Games/!LinCityX",
     "Games/!OpenTTD",
     "Games/!Quake2",
+    "Games/!ScummVM",
     "Games/!VanillaRA",
     "Games/!VanillaTD",
     "Games/!Widelands"
