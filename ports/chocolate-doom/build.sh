@@ -5,8 +5,10 @@
 # (its !Boot, !Run and sprite).
 #
 # Licence: GPL-2.0-or-later (COPYING.md). It is a separate program, built here from its own
-# sources, unchanged, and shipped with its licence and a note of the source in doc/ (with this
-# recipe and the freeze list); nothing of it is linked into or copied into OSSys's own code. Only chocolate-doom is built (not Heretic, Hexen, Strife, the
+# sources with one change (patches/0001-picture.patch, under the same licence: the 320 by 200 picture is handed to
+# the desktop at its own size, SDL_OSSYS_PresentPicture, and scaled there, not by the game), and shipped with its
+# licence and a note of the source in doc/ (with this recipe, the patch and the freeze list); nothing of it is
+# linked into or copied into OSSys's own code. Only chocolate-doom is built (not Heretic, Hexen, Strife, the
 # setup program or the dedicated server).
 #
 # What it needs: SDL2 and SDL2_mixer (the ports, threads only: toolchains/ports/sdl2-libs). Left
@@ -37,7 +39,7 @@ stage="$out/apps/Games/!Doom"
 jobs="${DOOM_JOBS:-4}"
 build="$ports/chocolate-doom-build"
 finish() { node "$repo/packages/cli/src/freeze-build.ts" "$build/chocolate-doom" "$here/chocolate-doom.freeze" "$stage/chocolate-doom"; }
-up_to_date chocolate-doom "$repo/.cache/sysroot-threads/.built-from" "$(port sdl2)/build.sh" "$(port sdl2-mixer)/build.sh" "$(port libvorbis)/build.sh" "$dev"/lib/libSDL2{,_mixer}.a \
+up_to_date chocolate-doom "$repo/.cache/sysroot-threads/.built-from" "$here"/patches/*.patch "$(port sdl2)/build.sh" "$(port sdl2-mixer)/build.sh" "$(port libvorbis)/build.sh" "$dev"/lib/libSDL2{,_mixer}.a \
   && [ -f "$build/chocolate-doom" ] && [ -f "$stage/chocolate-doom" ] && { finish; exit 0; }
 
 url="https://github.com/chocolate-doom/chocolate-doom/archive/refs/tags/chocolate-doom-$version.tar.gz" sha=1edcc41254bdc194beb0d33e267fae306556c4d24110a1d3d3f865717f25da23
@@ -46,6 +48,7 @@ file="$ports/chocolate-doom-$version.tar.gz"
 echo "$sha  $file" | sha256sum -c - >/dev/null
 src="$ports/chocolate-doom-$version-src"
 rm -rf "$src" && mkdir -p "$src" && tar -xzf "$file" -C "$src" --strip-components=1
+for p in "$here"/patches/*.patch; do patch -s -p1 -d "$src" < "$p"; done
 
 rm -rf "$build" && mkdir -p "$build"
 cat > "$build/config.h" <<EOT
@@ -103,7 +106,7 @@ cp -r "$ports/freedoom-data/." "$stage/"
 # A note of the source (the GPL asks it of whoever distributes the game): the release, what is linked in, with this
 # recipe and the freeze list copied beside it and the libraries' licences in libraries/.
 mkdir -p "$stage/doc/ossys" "$stage/doc/libraries"
-install -m 644 "$here/build.sh" "$here/chocolate-doom.freeze" "$stage/doc/ossys/"
+install -m 644 "$here/build.sh" "$here/chocolate-doom.freeze" "$here"/patches/*.patch "$stage/doc/ossys/"
 musl="$(cut -d' ' -f1 "$repo/.cache/sysroot-threads/.built-from")"
 tar -xzOf "$repo/.cache/toolchains/musl-$musl.tar.gz" "musl-$musl/COPYRIGHT" > "$stage/doc/libraries/musl.COPYRIGHT"
 # (The versions linked are read from the libraries' pkg-config files; their sources are unpacked beside this one.)
@@ -124,7 +127,9 @@ version (COPYING.md, here; the sources say which version; AUTHORS, here, names i
                 SHA-256 $sha
                 (GitHub's archive of the repository's tag)
 
-OSSys changed none of the release's files. ossys/build.sh (OSSys's components/ossys-games/ports/chocolate-doom/build.sh, copied
+OSSys changed one of the release's files, src/i_video.c, by ossys/0001-picture.patch (patch -p1 in the release's
+directory; under Chocolate Doom's licence), which says what it changes and why: the game's 320 by 200 picture is
+given to the desktop at its own size and scaled there. ossys/build.sh (OSSys's components/ossys-games/ports/chocolate-doom/build.sh, copied
 here) builds it without CMake: it compiles the sources the release's CMake files list, one by one, and writes
 config.h (its text is in the recipe). It leaves out network play, of which only one function is called: the
 release's src/net_gui.c (the screen that waits for a network game to start) is replaced by a stand-in of one line,

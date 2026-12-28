@@ -45,6 +45,9 @@ ports/vanilla-conquer/soundio_sdl.cpp
     gives, as Vanilla Conquer; and the edit build.sh makes in place to its
     common/CMakeLists.txt.
 
+ports/chocolate-doom/patches
+    A patch to Chocolate Doom's src/i_video.c (the picture given to the desktop at
+    its own size): GPL-2.0-or-later, as Chocolate Doom.
 ports/scummvm
     Edits made in place by build.sh (configure's host pattern, and the log viewer's
     fork in backends/platform/sdl/posix/posix.cpp): GPL-3.0-or-later, as ScummVM.
@@ -63,12 +66,13 @@ another's). The base's licences recipe reads this list into
 /usr/share/doc/SOURCES.json and the Source code page; a recipe missing from
 it stops that recipe.
 
-    chocolate-doom    GPL-2.0-or-later; Freedoom BSD-3-Clause
+    chocolate-doom    GPL-2.0-or-later (modified); Freedoom BSD-3-Clause
     freedoom          BSD-3-Clause
+    libmad            GPL-2.0-or-later
     lincity-ng        GPL-2.0-or-later; its data CC-BY-SA; libxml++ LGPL-2.1-or-later; libxml2, libxslt, fmt MIT
     lincity-x11       GPL-2.0-or-later
     openttd           GPL-2.0-only; OpenGFX GPL-2.0; OpenSFX CC-BY-SA-3.0 (sounds) and GPL-2.0-or-later OR CDDL-1.1; OpenMSX GPL-2.0
-    scummvm           GPL-3.0-or-later (modified); parts LGPL-2.1-or-later (its MT-32 emulator among them), BSD, MIT, ISC, Apache-2.0, MPL-2.0, BSL-1.0, Lua's, TinyGL's, GLAD's and Catharon's licences, as its LICENSES/ has them; its fonts OFL-1.1; its soundfont GPL-3.0-or-later; libjpeg the IJG licence
+    scummvm           GPL-3.0-or-later (modified); parts LGPL-2.1-or-later (its MT-32 emulator among them), BSD, MIT, ISC, Apache-2.0, MPL-2.0, BSL-1.0, Lua's, TinyGL's, GLAD's and Catharon's licences, as its LICENSES/ has them; its fonts OFL-1.1; its soundfont GPL-3.0-or-later; libmad GPL-2.0-or-later; libFLAC BSD-3-Clause; libjpeg the IJG licence
     vanilla-conquer   GPL-3.0 with the additional terms under its section 7 (modified)
     widelands         GPL-2.0-or-later; its data as its CREDITS says; asio BSL-1.0
     yquake2           GPL-2.0-or-later

@@ -20,18 +20,20 @@
 # and timers have threads of their own, so the main loop simply blocks: none of what its Emscripten target does
 # with Asyncify is needed) and -ossys-sjlj (the Lua of several engines, Glk's interpreters and the JPEG reader
 # leave by longjmp), so no Asyncify. The engines are linked in statically (its plugins would be libraries, which
-# OSSys builds with Asyncify only): by default the classic set named below, 16 engines with all their parts (the
-# program is 24.1 MiB, 6.6 MiB as served), and with SCUMMVM_ENGINES=all every engine the release counts as stable
-# but those that need a library OSSys has no port of (107 engines: 78.6 MiB, 20.9 MiB as served); and TestBed, its
-# own test engine, which shows in the launcher only for a directory made for it.
+# OSSys builds with Asyncify only): by default every engine the release counts as stable but those that need a
+# library OSSys has no port of (the owner's decision of 27 Dec 2026; the last line this recipe prints says how many
+# and how large), and with SCUMMVM_ENGINES=classic the set named below, 16 engines with all their parts (a program
+# of 24.1 MiB, 6.6 MiB as served); and TestBed, its own test engine, which shows in the launcher only for a
+# directory made for it.
 #
 # Linked: SDL 2 (OSSys's video driver; sound through SDL on /dev/dsp), zlib, libpng and FreeType (the -ossys-sjlj
-# flavours), libogg and libvorbis, the IJG's libjpeg (built here, threaded, from the release the base's libjpeg
+# flavours), libogg and libvorbis, libFLAC (the base's recipe flac) and libmad (this component's recipe libmad: MP3,
+# for the games and audio tracks compressed with ScummVM's tools), the IJG's libjpeg (built here, threaded, from the release the base's libjpeg
 # recipe names), OSSys's OpenGL ES (ScummVM's OpenGL ES 2 mode, for the games in three dimensions and its OpenGL
 # graphics mode; its default mode is SDL's software surface), and ossys-lgpl's FluidSynth (a General MIDI device
 # beside ScummVM's own AdLib, MT-32 and other emulators; ScummVM's own soundfont, data/Roland_SC-55.sf2, is what it
 # plays with unless Options names another; !Run makes AdLib the music device the first time). Left out, there being
-# no port: MAD (MP3), FLAC, Theora, libvpx, libmpeg2, FAAD, A52, GIF, libopenmpt, FriBidi; and the network (libcurl,
+# no port: Theora, libvpx, libmpeg2, FAAD, A52, GIF, libopenmpt, FriBidi; and the network (libcurl,
 # SDL_net, ENet: no cloud storage, downloads, multiplayer or update check), text to speech, the system's file
 # dialogs, the event recorder, Discord and the ImGui debugger.
 #
@@ -44,17 +46,19 @@ here="$(port scummvm)"
 "$(port sjlj-libs)/build.sh"
 "$(port gles)/build.sh"
 "$(port fluidsynth)/build.sh"
+"$(port flac)/build.sh"
+"$(port libmad)/build.sh"
 OSSYS_PORT_THREADS=1 "$(port libcxx)/build.sh"
 
 export OSSYS_CC_THREADS=1 OSSYS_CC_STACK=8388608
 dev="$ports/dev-threads" sjlj="$ports/dev-threads-sjlj" version=2026.4.0
 stage="$out/apps/Games/!ScummVM" appdir='/apps/Games/!ScummVM'
-jobs="${SCUMMVM_JOBS:-6}"
+jobs="${SCUMMVM_JOBS:-8}"
 build="$ports/scummvm-build"
-# Which engines: SCUMMVM_ENGINES is "classic" (the default: the engines of the best-known adventures, below), "all"
-# (every stable engine that builds: a program three times the size), or a list of ScummVM's engine names with commas.
+# Which engines: SCUMMVM_ENGINES is "all" (the default: every stable engine that builds), "classic" (the engines of
+# the best-known adventures, below: a program a third of the size), or a list of ScummVM's engine names with commas.
 # TestBed is always added. Less than all, the launcher detects games for the built engines only.
-engines="${SCUMMVM_ENGINES:-classic}"
+engines="${SCUMMVM_ENGINES:-all}"
 classic=scumm,scumm-7-8,he,agi,sci,sci32,kyra,lol,eob,sword1,sword2,queen,sky,lure,agos,agos2,gob,saga,ihnm,tinsel,toon,mohawk,myst,mystme,riven,drascula
 case "$engines" in
   all) engine_args=(--enable-engine=testbed) ;;
@@ -62,8 +66,8 @@ case "$engines" in
   *) engine_args=(--disable-all-engines --disable-detection-full --enable-engine="$engines,testbed") ;;
 esac
 up_to_date scummvm <(echo "$engines") "$repo/.cache/sysroot-threads/.built-from" "$(port sdl2)/build.sh" "$(port sjlj-libs)/build.sh" "$(port libvorbis)/build.sh" "$(port gles)/build.sh" \
-  "$(port fluidsynth)/build.sh" "$(port common)/logto.c" "$(port widelands)/openurl.c" "$repo/toolchains/musl/dl/sjlj.c" "$repo/toolchains/musl/dl/sjlj-cleanups.ts" \
-  "$dev"/lib/lib{SDL2,vorbisfile,vorbis,ogg,z,fluidsynth,GLESv2,EGL}.a "$sjlj"/lib/lib{png16,freetype}.a \
+  "$(port fluidsynth)/build.sh" "$(port flac)/build.sh" "$(port libmad)/build.sh" "$(port common)/logto.c" "$(port widelands)/openurl.c" "$repo/toolchains/musl/dl/sjlj.c" "$repo/toolchains/musl/dl/sjlj-cleanups.ts" \
+  "$dev"/lib/lib{SDL2,vorbisfile,vorbis,ogg,FLAC,mad,z,fluidsynth,GLESv2,EGL}.a "$sjlj"/lib/lib{png16,freetype}.a \
   && [ -f "$stage/scummvm" ] && exit 0
 
 # --- The source: GitHub's archive of the release's tag in ScummVM's own repository. ---
@@ -114,12 +118,13 @@ CXXFLAGS="-pthread -ossys-sjlj -w" \
 LDFLAGS="-pthread -ossys-sjlj -fexceptions -Wl,--strip-all -L$sjlj/lib -L$dev/lib $build/logto.o $build/openurl.o -Wl,-u,eglGetDisplay -lGLESv2 -lEGL" \
 quietly "$build/configure.log" "$src/configure" --host=wasm32-unknown-linux-musl --backend=sdl --enable-static --enable-release --disable-debug \
   "${engine_args[@]}" --opengl-mode=gles2 \
-  --with-sdl-prefix="$dev" --with-zlib-prefix="$dev" --with-png-prefix="$sjlj" --with-ogg-prefix="$dev" --with-vorbis-prefix="$dev" \
+  --with-sdl-prefix="$dev" --with-zlib-prefix="$dev" --with-png-prefix="$sjlj" --with-ogg-prefix="$dev" --with-vorbis-prefix="$dev" --with-flac-prefix="$dev" --with-mad-prefix="$dev" \
   --with-freetype2-prefix="$build" --with-jpeg-prefix="$build/jpeg" --with-fluidsynth-prefix="$dev" \
   --disable-seq-midi --disable-timidity --disable-sndio --disable-alsa --disable-libcurl --disable-sdlnet --disable-enet --disable-cloud \
   --disable-eventrecorder --disable-updates --disable-tts --disable-system-dialogs --disable-discord --disable-taskbar --disable-imgui \
   --prefix="$appdir" --datadir="$appdir/data" --docdir="$appdir/doc"
 sed -n '/^Checking for Ogg/,$p' "$build/configure.log" > "$build/configure.summary"
+grep -q '^Checking for FLAC.*yes' "$build/configure.summary" && grep -q '^Checking for MAD... yes' "$build/configure.summary" || { echo "port: scummvm: configure did not find libFLAC and libmad" >&2; exit 1; }
 
 # --- Build, then install into a directory of the build's, and stage from there. ---
 quietly "$build/build.log" nice make -j"$jobs"
@@ -137,13 +142,16 @@ lib="$stage/doc/libraries"
 tar -xzOf "$repo/.cache/toolchains/musl-$musl.tar.gz" "musl-$musl/COPYRIGHT" > "$lib/musl.COPYRIGHT"
 pc_version() { sed -n 's/^Version: *//p' "$dev/lib/pkgconfig/$1.pc"; }
 version_of() { sed -n "s/^#define $2 *\"\(.*\)\".*/\1/p" "$1"; }
-sdl_version="$(pc_version sdl2)" vorbis_version="$(pc_version vorbis)" ogg_version="$(pc_version ogg)" fluid_version="$(pc_version fluidsynth)"
+sdl_version="$(pc_version sdl2)" vorbis_version="$(pc_version vorbis)" ogg_version="$(pc_version ogg)" fluid_version="$(pc_version fluidsynth)" flac_version="$(pc_version flac)" mad_version=0.15.1b
 ft_version="$(sed -n 's/^#define FREETYPE_\(MAJOR\|MINOR\|PATCH\) *\([0-9]*\).*/\2/p' "$sjlj/include/freetype2/freetype/freetype.h" | paste -sd.)"
 png_version="$(version_of "$sjlj/include/png.h" PNG_LIBPNG_VER_STRING)"
 zlib_version="$(version_of "$dev/include/zlib.h" ZLIB_VERSION)"
 install -m 644 "$ports/SDL2-$sdl_version/LICENSE.txt" "$lib/SDL2.LICENSE.txt"
 install -m 644 "$ports/libvorbis-$vorbis_version/COPYING" "$lib/libvorbis.COPYING"
 install -m 644 "$ports/libogg-$ogg_version/COPYING" "$lib/libogg.COPYING"
+install -m 644 "$ports/flac-$flac_version/COPYING.Xiph" "$lib/libFLAC.COPYING.Xiph"
+install -m 644 "$ports/libmad-$mad_version/COPYING" "$lib/libmad.COPYING"
+install -m 644 "$ports/libmad-$mad_version/COPYRIGHT" "$lib/libmad.COPYRIGHT"
 install -m 644 "$ports/libpng-$png_version/LICENSE" "$lib/libpng.LICENSE"
 install -m 644 "$ports/zlib-$zlib_version/LICENSE" "$lib/zlib.LICENSE"
 install -m 644 "$ports/freetype-$ft_version/docs/FTL.TXT" "$lib/freetype.FTL.TXT"
@@ -173,8 +181,8 @@ No other file of the release is changed. ossys/build.sh (OSSys's components/ossy
 copied here) builds it with the release's own configure and Makefile, on the SDL 2 backend; ossys/configure.summary
 is what configure found, with the engines built ("$engines": the recipe says which that is) and those left out.
 Not built: the network (cloud storage, downloads, multiplayer, the update check), text to speech, the system's
-file dialogs, the event recorder, the debugger's windows, and the decoders for which OSSys has no library (MP3 by
-MAD, FLAC, Theora, VPX, MPEG-2, AAC, A52, GIF, libopenmpt) with the engines that need them.
+file dialogs, the event recorder, the debugger's windows, and the decoders for which OSSys has no library (Theora,
+VPX, MPEG-2, AAC, A52, GIF, libopenmpt) with the engines that need them.
 
 Compiled for WebAssembly by OSSys's ossys-c++ (clang and wasm-ld of wasi-sdk, with threads; -ossys-sjlj, so setjmp
 and longjmp are WebAssembly exceptions; then a Binaryen pass that checks for signals in its loops), and statically
@@ -186,6 +194,10 @@ linked with, each built by its recipe in OSSys's toolchains/ports unless said:
   libpng $png_version, built with -ossys-sjlj (the libpng licence: libraries/libpng.LICENSE);
   zlib $zlib_version (Zlib: libraries/zlib.LICENSE);
   libvorbis $vorbis_version and libogg $ogg_version (BSD-3-Clause: libraries/libvorbis.COPYING, libraries/libogg.COPYING);
+  libFLAC $flac_version, the FLAC decoder (BSD-3-Clause, Xiph.Org's: libraries/libFLAC.COPYING.Xiph);
+  libmad $mad_version, the MPEG audio decoder, for MP3, built by OSSys's components/ossys-games/ports/libmad (GNU GPL
+    version 2 or later: libraries/libmad.COPYING, libraries/libmad.COPYRIGHT), unpatched,
+    https://downloads.sourceforge.net/mad/libmad-$mad_version.tar.gz, SHA-256 bbfac3ed6bfbc2823d3775ebb931087371e142bb0e9bb1bee51a76a6e0078690;
   the Independent JPEG Group's libjpeg, release 10, built by this recipe with threads (the IJG licence:
     libraries/libjpeg.README; this software is based in part on the work of the Independent JPEG Group),
     https://www.ijg.org/files/jpegsrc.v10.tar.gz, SHA-256 8b9eaa13242690ebd03e1728ab1edf97a81a78ed6e83624d493655f31ac95ab5;
@@ -197,4 +209,4 @@ linked with, each built by its recipe in OSSys's toolchains/ports unless said:
   and OSSys's logto.c (BSD-3-Clause), which sends what the program prints to the system log.
 EOT
 mark_built scummvm
-echo "port: scummvm $version ($engines) -> $stage: program $(( $(stat -c %s "$stage/scummvm") / 1024 )) KiB, data $(du -sk "$stage/data" | cut -f1) KiB"
+echo "port: scummvm $version ($engines: $(sed -n '/^Engines (builtin):/,/^$/p' "$build/configure.summary" | grep -v TestBed | grep -c '^    [^ ]') engines and TestBed) -> $stage: program $(( $(stat -c %s "$stage/scummvm") / 1024 )) KiB, data $(du -sk "$stage/data" | cut -f1) KiB"

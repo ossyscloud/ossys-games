@@ -2,7 +2,7 @@
 
 The GPL games: a component of OSSys. It holds
 Chocolate Doom with Freedoom, LinCity-NG, the original LinCity (under X),
-OpenTTD, Widelands, Yamagi Quake II, Vanilla Conquer's VanillaTD and VanillaRA, and ScummVM (these four with the player's own game data: ScummVM's launcher adds a game from a directory of the player's, and no game is here, in the image or in a test). OpenTTD's music plays through ossys-lgpl's FluidSynth; Quake II's is the player's own Ogg Vorbis files, the CD's tracks in `~/Quake2/baseq2/music` (`02.ogg` to `11.ogg`) or GOG's in `~/Quake2/music` (`Track02.ogg` to `Track21.ogg`).
+OpenTTD, Widelands, Yamagi Quake II, Vanilla Conquer's VanillaTD and VanillaRA, and ScummVM (these four with the player's own game data: ScummVM's launcher adds a game from a directory of the player's, and no game is here, in the image or in a test; it is built with every engine its release counts as stable that OSSys has the libraries for, 106 of them, and decodes MP3 with libmad, `ports/libmad`, which is here for its licence, the GPL, and FLAC with libFLAC, the base's `flac`; `SCUMMVM_ENGINES=classic` builds the 16 best-known engines alone, a program a third of the size). Chocolate Doom has one patch, `ports/chocolate-doom/patches`: its picture is handed to the desktop at its own size and scaled there. OpenTTD's music plays through ossys-lgpl's FluidSynth; Quake II's is the player's own Ogg Vorbis files, the CD's tracks in `~/Quake2/baseq2/music` (`02.ogg` to `11.ogg`) or GOG's in `~/Quake2/music` (`Track02.ogg` to `Track21.ogg`).
 
 Licence: GPL (each game's own). NOTICE says which files are under which
 licence; OSSys's own files here (the recipes, the scripts, the applications and the tests) are under GPL-2.0-or-later, as the component is.
@@ -39,7 +39,7 @@ and `pnpm check:full` always, in both browsers. The base's own tests do not
 assume this component. The recipes' own tests (`ports/<name>/test/run.ts`) are
 run by hand with node, as each says. `component.json`'s `tests` lists them all.
 
-Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD, VanillaRA, and ScummVM's launcher and its own test engine), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
+Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD, VanillaRA, and ScummVM's launcher and its own test engine, which also plays an MP3 and a FLAC track made by the test), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
 
 ## Corresponding source
 

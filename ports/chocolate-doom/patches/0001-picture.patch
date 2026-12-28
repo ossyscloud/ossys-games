@@ -1,0 +1,93 @@
+Chocolate Doom 3.1.1 for OSSys: the game's picture is shown at its own size, and the desktop scales it.
+- src/i_video.c: every frame, the 320 by 200 picture was scaled to the window by SDL's software renderer on the
+  game's thread (to a whole multiple with sharp pixels, then smoothly to the window), and the window's pixels copied
+  to the desktop. OSSys's SDL shows a picture of the program's own size in a window (SDL_OSSYS_PresentPicture,
+  SDL_ossys.h), scaled by the page: I_FinishUpdate gives it the frame as it is, with the rectangle the renderer's
+  logical size would have drawn in as where the picture stands, so 320 by 200 is shown 4:3 with
+  aspect_ratio_correct, smoothed with smooth_pixel_scaling and with sharp pixels without. The window is then the
+  user's to size, and the mouse, which the game reads as movement, is untouched. Where the desktop cannot show
+  pictures (an older one, or SDL_OSSYS_PICTURE=0) the call fails once and everything is as before.
+
+--- a/src/i_video.c
++++ b/src/i_video.c
+@@ -22,6 +22,9 @@
+ 
+ #include "SDL.h"
+ #include "SDL_opengl.h"
++#ifdef __ossys__
++#include "SDL_ossys.h"
++#endif
+ 
+ #ifdef _WIN32
+ #ifndef WIN32_LEAN_AND_MEAN
+@@ -698,6 +701,55 @@
+     }
+ }
+ 
++#ifdef SDL_OSSYS
++// OSSys: the frame at its own size, 320 by 200, for the desktop to scale to the window (SDL_OSSYS_PresentPicture,
++// SDL_ossys.h), in place of scaling it here with SDL's software renderer on the game's thread and copying the
++// window's pixels to the desktop. Where the picture stands in the window says its shape, as the logical size did:
++// 4:3 with aspect_ratio_correct (320 by 240), else the pixels' own; without either setting it fills the window.
++// Smoothed if smooth_pixel_scaling, else with sharp pixels. False where the desktop cannot (an older one, or
++// SDL_OSSYS_PICTURE=0): the frame is then drawn as before, and it is not asked again.
++static boolean OSSYS_PresentPicture(void)
++{
++    static boolean refused = false;
++    static SDL_Surface *picture = NULL;
++    SDL_Rect where = { 0, 0, 0, 0 };
++
++    if (refused)
++    {
++        return false;
++    }
++    if (picture == NULL)
++    {
++        picture = SDL_CreateRGBSurfaceWithFormat(0, SCREENWIDTH, SCREENHEIGHT, 32, SDL_PIXELFORMAT_XRGB8888);
++    }
++    SDL_GetWindowSize(screen, &where.w, &where.h);
++    if (aspect_ratio_correct || integer_scaling)
++    {
++        int w = where.w, h = where.h;
++
++        if (w * actualheight < h * SCREENWIDTH)
++        {
++            where.h = w * actualheight / SCREENWIDTH;
++        }
++        else
++        {
++            where.w = h * SCREENWIDTH / actualheight;
++        }
++        where.x = (w - where.w) / 2;
++        where.y = (h - where.h) / 2;
++    }
++    if (picture == NULL || where.w < 1 || where.h < 1
++     || SDL_LowerBlit(screenbuffer, &blit_rect, picture, &blit_rect) < 0
++     || SDL_OSSYS_PresentPicture(screen, picture->pixels, SCREENWIDTH, SCREENHEIGHT, picture->pitch,
++                                 SDL_PIXELFORMAT_XRGB8888, &where, smooth_pixel_scaling ? SDL_TRUE : SDL_FALSE) < 0)
++    {
++        refused = true;
++        return false;
++    }
++    return true;
++}
++#endif
++
+ //
+ // I_FinishUpdate
+ //
+@@ -783,6 +835,14 @@
+         }
+     }
+ 
++#ifdef SDL_OSSYS
++    if (OSSYS_PresentPicture())
++    {
++        V_RestoreDiskBackground();
++        return;
++    }
++#endif
++
+     // Blit from the paletted 8-bit screen buffer to the intermediate
+     // 32-bit RGBA buffer and update the intermediate texture with the
+     // contents of the RGBA buffer.

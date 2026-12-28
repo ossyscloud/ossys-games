@@ -115,7 +115,7 @@ test("OpenTTD runs from /apps/Games: its title screen, then a new game on a smal
 });
 
 // Chocolate Doom with Freedoom (components/ossys-games/ports/chocolate-doom), the third game: a double-click on !Doom opens its window, after it has cached its sounds,
-// (640 by 480, from its !Run) with the title picture, and Escape (a raw key to the game) brings its menu up over it.
+// (640 by 480, from its !Run) with the title picture, the game's 320 by 200 scaled by the desktop, and Escape (a raw key to the game) brings its menu up over it.
 test("Doom runs from /apps/Games: its title picture, then a key brings up the menu", async ({ page }) => {
   test.setTimeout(180_000);
   await boot(page);
@@ -137,6 +137,8 @@ test("Doom runs from /apps/Games: its title picture, then a key brings up the me
     for (let i = 0; i < d.length; i += 4 * 61) if (d[i]! + d[i + 1]! + d[i + 2]! > 60) lit++;
     return lit;
   }), { timeout: 30_000 }).toBeGreaterThan(200);
+  // The picture is the game's own 320 by 200, which the desktop scales to the window and shows 4 to 3 (SDL_OSSYS_PresentPicture).
+  expect(await canvas.evaluate((c) => { const el = c as HTMLCanvasElement, r = el.getBoundingClientRect(); return [el.width, el.height, Math.round(r.width), Math.round(r.height)]; })).toEqual([320, 200, 640, 480]);
   const before = await print();
   await canvas.click({ position: { x: 20, y: 20 } });
   await page.keyboard.press("Escape");
@@ -325,9 +327,11 @@ test("ScummVM runs from /apps/Games: its launcher, Add Game's browser at /home, 
 // no game). Without interaction it tries files (read whatever the case of their names, written, a directory made),
 // saved games (written, removed, renamed, listed, in ~/.local/share/scummvm/saves), the clock, timers and mutexes.
 // Then, asked for its sound test alone, its two beeps (1 kHz sines through ScummVM's mixer) are measured at the
-// desktop's output; its questions are answered with Return.
-test("ScummVM's Testbed passes its tests of files, saved games and timers, and its beeps are heard at 1 kHz", async ({ page }, info) => {
-  test.setTimeout(240_000);
+// desktop's output; its questions are answered with Return. Last, its Audio CD test plays two tracks made here (no
+// music: a tone each, written by a few lines of Python): an MP3 of 77 identical frames whose one spectral line is at
+// 1.15 kHz (decoded by libmad), then a FLAC of uncompressed frames holding 2 kHz (libFLAC), each heard at its pitch.
+test("ScummVM's Testbed passes its tests of files, saved games and timers, its beeps are heard at 1 kHz, and an MP3 and a FLAC track at their pitches", async ({ page }, info) => {
+  test.setTimeout(300_000);
   await boot(page);
   const term = await openTerminal(page);
   const files = [["test1", "file.txt"], ["Test2", "File.txt"], ["TEST3", "FILE.txt"], ["tEST4", "fILe.txt"], ["test5", "file."]];
@@ -363,8 +367,8 @@ test("ScummVM's Testbed passes its tests of files, saved games and timers, and i
 
   // The sound test alone, with its questions: every other suite is turned off in Testbed's own configuration file.
   const off = ["FS", "SaveGames", "Misc", "GFX", "Events", "Image", "MIDI", "TinyGL", "Video", "Speech", "Cloud", "Networking", "Webserver", "Printing", "ImGui"];
-  const config = `${off.map((n) => `[${n}]\\nthis=false\\n`).join("")}[SoundSubsystem]\\nthis=true\\nMixSounds=false\\nMODPlayback=false\\nSampleRates=false\\nAudiocdOutput=false\\n`;
-  await sh(page, term, `rm ~/tb/testbed.log /tmp/tb.st; printf '${config}' > ~/tb/testbed.config; sed -i 's/^interactive-mode=false$/interactive-mode=true/' ~/.config/scummvm/scummvm.ini`);
+  const sound = (on: string) => `${off.map((n) => `[${n}]\\nthis=false\\n`).join("")}[SoundSubsystem]\\nthis=true\\n${["SimpleBeeps", "MixSounds", "MODPlayback", "SampleRates", "AudiocdOutput"].map((t) => `${t}=${t === on}\\n`).join("")}`;
+  await sh(page, term, `rm ~/tb/testbed.log /tmp/tb.st; printf '${sound("SimpleBeeps")}' > ~/tb/testbed.config; sed -i 's/^interactive-mode=false$/interactive-mode=true/' ~/.config/scummvm/scummvm.ini`);
   await sh(page, term, run);
   await expect(win).toBeVisible({ timeout: 90_000 });
   await dialog();
@@ -389,8 +393,48 @@ test("ScummVM's Testbed passes its tests of files, saved games and timers, and i
   expect(await ended()).toMatch(/Executing Test: SimpleBeeps\s+Result: Passed/);
   info.annotations.push({ type: "Testbed's beeps", description: JSON.stringify({ state, ...best, underruns }) });
   // (A browser that cannot run an audio context here plays nothing to measure.)
+  if (state === "running") {
+    expect(best.hz).toBeGreaterThan(900);
+    expect(best.hz).toBeLessThan(1100);
+    expect(best.level).toBeGreaterThan(-60);
+  }
+
+  // The Audio CD test alone: track 1 is found as track01.mp3 and track 2 as track2.flac (tracks 3 and 4 are empty).
+  // The MP3 frame: MPEG-1 layer III, 44.1 kHz, mono, 32 kbit/s; in each granule one pair of table 1, (1, 0), at lines 30 and 31.
+  const tracks = [
+    "def crc(d, p, n):",
+    "    c = 0",
+    "    for b in d:",
+    "        c ^= b << n - 8",
+    "        for _ in range(8): c = (c << 1 ^ p if c >> n - 1 else c << 1) & (1 << n) - 1",
+    "    return c",
+    "def frame(i):",
+    "    h = bytes([255, 248, 20, 8, i]); h += bytes([crc(h, 7, 8), 2]) + bytes.fromhex('00001f400000e0c0') * 48",
+    "    return h + crc(h, 0x8005, 16).to_bytes(2, 'big')",
+    "info = (((192 << 16 | 192) << 76 | 8000 << 8 | 15) << 36 | 84 * 192).to_bytes(18, 'big') + bytes(16)",
+    "open('tb/track2.flac', 'wb').write(b'fLaC' + bytes([128, 0, 0, 34]) + info + b''.join(frame(i) for i in range(84)))",
+    "open('tb/track01.mp3', 'wb').write((bytes.fromhex('fffb10c00000000c219800042c000184330000858048') + bytes(82)) * 77)",
+    "for n in '234': open('tb/track0' + n + '.mp3', 'wb').close()",
+  ];
+  await sh(page, term, `printf '%s\\n' ${tracks.map((l) => `"${l}"`).join(" ")} > tracks.py && python tracks.py && rm ~/tb/testbed.log /tmp/tb.st; printf '${sound("AudiocdOutput")}' > ~/tb/testbed.config`, 60_000);
+  await sh(page, term, run);
+  await expect(win).toBeVisible({ timeout: 90_000 });
+  await dialog();
+  await canvas.click({ position: { x: 5, y: 5 } });
+  // Proceed, OK; the tracks play (two seconds each, then the empty ones); Yes.
+  const heard = new Set<number>();
+  for (let key = 0; key < 3; key++) {
+    await page.keyboard.press("Enter");
+    for (let i = 0; i < (key === 1 ? 80 : 12); i++) {
+      const now = await audio();
+      if (key === 1 && typeof now.measure.level === "number" && now.measure.level > -50) heard.add(Math.round(now.measure.hz / 50) * 50);
+      await page.waitForTimeout(100);
+    }
+  }
+  expect(await ended()).toMatch(/Executing Test: AudiocdOutput\s+Result: Passed/);
+  info.annotations.push({ type: "Testbed's tracks", description: JSON.stringify([...heard]) });
+  // (The tracks were opened and played to their ends even where nothing is heard: Testbed lists the test only with its files there.)
   if (state !== "running") return;
-  expect(best.hz).toBeGreaterThan(900);
-  expect(best.hz).toBeLessThan(1100);
-  expect(best.level).toBeGreaterThan(-60);
+  expect([...heard].some((hz) => hz >= 1100 && hz <= 1200)).toBe(true);
+  expect([...heard].some((hz) => hz >= 1950 && hz <= 2050)).toBe(true);
 });
