@@ -39,7 +39,7 @@ and `pnpm check:full` always, in both browsers. The base's own tests do not
 assume this component. The recipes' own tests (`ports/<name>/test/run.ts`) are
 run by hand with node, as each says. `component.json`'s `tests` lists them all.
 
-Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD, VanillaRA, and ScummVM's launcher and its own test engine, which also plays an MP3 and a FLAC track made by the test), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
+Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD, VanillaRA, and ScummVM's launcher and its own test engine, which also plays an MP3 and a FLAC track made by the test), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth; and libmad, with the two fixes its recipe applies, given MP3 streams that are not well formed, in the recipe's own `madcheck`), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
 
 ## Corresponding source
 

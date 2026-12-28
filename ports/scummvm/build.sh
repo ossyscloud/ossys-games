@@ -66,7 +66,7 @@ case "$engines" in
   *) engine_args=(--disable-all-engines --disable-detection-full --enable-engine="$engines,testbed") ;;
 esac
 up_to_date scummvm <(echo "$engines") "$repo/.cache/sysroot-threads/.built-from" "$(port sdl2)/build.sh" "$(port sjlj-libs)/build.sh" "$(port libvorbis)/build.sh" "$(port gles)/build.sh" \
-  "$(port fluidsynth)/build.sh" "$(port flac)/build.sh" "$(port libmad)/build.sh" "$(port common)/logto.c" "$(port widelands)/openurl.c" "$repo/toolchains/musl/dl/sjlj.c" "$repo/toolchains/musl/dl/sjlj-cleanups.ts" \
+  "$(port fluidsynth)/build.sh" "$(port flac)/build.sh" "$(port libmad)/build.sh" "$(port libmad)"/patches/*.patch "$(port common)/logto.c" "$(port widelands)/openurl.c" "$repo/toolchains/musl/dl/sjlj.c" "$repo/toolchains/musl/dl/sjlj-cleanups.ts" \
   "$dev"/lib/lib{SDL2,vorbisfile,vorbis,ogg,FLAC,mad,z,fluidsynth,GLESv2,EGL}.a "$sjlj"/lib/lib{png16,freetype}.a \
   && [ -f "$stage/scummvm" ] && exit 0
 
@@ -137,6 +137,7 @@ cp -r "$inst/data" "$stage/data"
 cp -r "$inst/doc/." "$stage/doc/"
 install -m 644 "$here/build.sh" "$(port widelands)/openurl.c" "$stage/doc/ossys/"
 install -m 644 "$build/configure.summary" "$stage/doc/ossys/configure.summary"
+install -D -m 644 -t "$stage/doc/ossys/libmad" "$(port libmad)/build.sh" "$(port libmad)"/patches/*.patch
 musl="$(cut -d' ' -f1 "$repo/.cache/sysroot-threads/.built-from")"
 lib="$stage/doc/libraries"
 tar -xzOf "$repo/.cache/toolchains/musl-$musl.tar.gz" "musl-$musl/COPYRIGHT" > "$lib/musl.COPYRIGHT"
@@ -196,8 +197,11 @@ linked with, each built by its recipe in OSSys's toolchains/ports unless said:
   libvorbis $vorbis_version and libogg $ogg_version (BSD-3-Clause: libraries/libvorbis.COPYING, libraries/libogg.COPYING);
   libFLAC $flac_version, the FLAC decoder (BSD-3-Clause, Xiph.Org's: libraries/libFLAC.COPYING.Xiph);
   libmad $mad_version, the MPEG audio decoder, for MP3, built by OSSys's components/ossys-games/ports/libmad (GNU GPL
-    version 2 or later: libraries/libmad.COPYING, libraries/libmad.COPYRIGHT), unpatched,
-    https://downloads.sourceforge.net/mad/libmad-$mad_version.tar.gz, SHA-256 bbfac3ed6bfbc2823d3775ebb931087371e142bb0e9bb1bee51a76a6e0078690;
+    version 2 or later: libraries/libmad.COPYING, libraries/libmad.COPYRIGHT),
+    https://downloads.sourceforge.net/mad/libmad-$mad_version.tar.gz, SHA-256 bbfac3ed6bfbc2823d3775ebb931087371e142bb0e9bb1bee51a76a6e0078690,
+    with two fixes for streams that are not well formed, from Debian's package of it (under the library's licence):
+    ossys/libmad/0001-main-data-size.patch and ossys/libmad/0002-length-check.patch, each saying what it changes
+    (layer3.c; and bit.c, frame.c, layer12.c, layer3.c), applied by ossys/libmad/build.sh;
   the Independent JPEG Group's libjpeg, release 10, built by this recipe with threads (the IJG licence:
     libraries/libjpeg.README; this software is based in part on the work of the Independent JPEG Group),
     https://www.ijg.org/files/jpegsrc.v10.tar.gz, SHA-256 8b9eaa13242690ebd03e1728ab1edf97a81a78ed6e83624d493655f31ac95ab5;
