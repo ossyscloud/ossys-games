@@ -360,9 +360,26 @@ test("ScummVM's Testbed passes its tests of files, saved games and timers, its b
   await dialog();
   const first = await ended();
   expect(first).toContain("exit 0\n");
-  for (const [suite, passed] of [["FS", 3], ["SaveGames", 5], ["Misc", 3]] as const) expect(first).toMatch(new RegExp(`Subsystem: ${suite} \\(Tests Executed: ${passed}\\)\\s+Passed: ${passed} Skipped: \\d+ Failed: 0`));
+  // Testbed's Datetime test reads the clock, waits two seconds and passes only if the seconds then read exactly two
+  // more: `t1.tm_sec + 2 == t2.tm_sec` (engines/testbed/misc.cpp), with no allowance for the minute ending in between
+  // (58 or 59 s: one start in thirty, on any machine) or for the wait running late across one more second (as likely
+  // as the lateness in milliseconds over a thousand: a busy machine's). Its verdict is therefore not taken: the two
+  // times it logged are, and the clock must have gone on by the two seconds, and by no more than two more (the
+  // machine's lateness). Where Testbed failed it, that must be for one of those two reasons, and is its only failure.
+  const clock = /Current Time and Date: (\d+):(\d+):(\d+) on \S+ \(dd\/mm\/yyyy\)\s+Time and Date 2s later: (\d+):(\d+):(\d+) on \S+ \(dd\/mm\/yyyy\)\s+Result: (Passed|Failed)/.exec(first);
+  if (!clock) throw new Error(`Testbed's Datetime test logged no times:\n${first}`);
+  const [h1, m1, s1, h2, m2, s2] = clock.slice(1, 7).map(Number) as [number, number, number, number, number, number];
+  const went = ((h2 * 3600 + m2 * 60 + s2) - (h1 * 3600 + m1 * 60 + s1) + 86400) % 86400;
+  info.annotations.push({ type: "Testbed's clock", description: `${went} s in its wait of 2 s, from ${h1}:${m1}:${s1}; its own verdict: ${clock[7]}` });
+  expect(went).toBeGreaterThanOrEqual(2);
+  expect(went).toBeLessThanOrEqual(4);
+  expect(clock[7]).toBe(s1 + 2 === s2 ? "Passed" : "Failed");
+  const late = clock[7] === "Failed" ? 1 : 0;
+  for (const [suite, passed, failed] of [["FS", 3, 0], ["SaveGames", 5, 0], ["Misc", 3 - late, late]] as const) expect(first).toMatch(new RegExp(`Subsystem: ${suite} \\(Tests Executed: ${passed + failed}\\)\\s+Passed: ${passed} Skipped: \\d+ Failed: ${failed}`));
+  for (const name of ["Timers", "Mutexes"]) expect(first).toMatch(new RegExp(`Executing Test: ${name}\\s[^]*?Result: Passed`));
+  // (The files test's own count: of the 15 names it tried, in whatever case.)
   expect(first).toContain("Failed 0 out of 15");
-  expect(first).not.toMatch(/Failed: [1-9]/);
+  expect(first.match(/Failed: [1-9]/g) ?? []).toHaveLength(late);
   expect(await sh(page, term, "ls ~/.local/share/scummvm/saves | grep -c tBed")).toMatch(/^[1-9]/);
 
   // The sound test alone, with its questions: every other suite is turned off in Testbed's own configuration file.
