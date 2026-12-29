@@ -1,0 +1,47 @@
+A server on the same computer learns that the client is its owner's by a file: it names one, the client writes a random
+word in it beside the saved games and sends the word too. The client did this for any server, under any name without
+a slash: one elsewhere could have had the client's settings written over and deleted, or had the word that opens another
+server on the user's computer. Now only a server at an address of this computer gets it, and only by the name such a
+server uses, challenge_<its port>_<number>. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/connectdlg_common.c
++++ b/client/connectdlg_common.c
+@@ -656,10 +656,38 @@ void send_client_wants_hack(const char *filename)
+       return;
+     }
+ 
++    char expected[64];
++    union fc_sockaddr peer;
++    socklen_t len = sizeof(peer);
++    int port;
++
+     if (!is_safe_filename(filename)) {
+       return;
+     }
+ 
++    /* The file proves to a server on this computer that we can write where
++     * it can read. No other server is given one, or the choice of its name:
++     * the address must be this computer's own, and the name the one a server
++     * at that port uses. */
++    if (getpeername(client.conn.sock, &peer.saddr, &len) != 0) {
++      return;
++    }
++    if (peer.saddr.sa_family == AF_INET
++        && (ntohl(peer.saddr_in4.sin_addr.s_addr) >> 24) == 127) {
++      port = ntohs(peer.saddr_in4.sin_port);
++#ifdef FREECIV_IPV6_SUPPORT
++    } else if (peer.saddr.sa_family == AF_INET6
++               && IN6_IS_ADDR_LOOPBACK(&peer.saddr_in6.sin6_addr)) {
++      port = ntohs(peer.saddr_in6.sin6_port);
++#endif /* FREECIV_IPV6_SUPPORT */
++    } else {
++      return;
++    }
++    fc_snprintf(expected, sizeof(expected), "challenge_%d_", port);
++    if (strncmp(filename, expected, strlen(expected)) != 0) {
++      return;
++    }
++
+     if (!make_dir(sdir)) {
+       log_error("Couldn't create storage directory for token.");
+       return;

@@ -1,0 +1,81 @@
+#!/bin/sh
+# freeciv-host: a game of Freeciv that other people can join, run in a Terminal for as long as it is open
+# (components/ossys-games/ports/freeciv; GPL-2.0-or-later, as Freeciv). The game's server is /apps/Games/!Freeciv's.
+# Nothing here opens a way in from outside: that is ssh -R, or a tunnel's forwarded port, and the user's to begin.
+program='/apps/Games/!Freeciv/bin/freeciv-server' store="$HOME/.local/share/freeciv"
+
+usage() {
+  cat <<'END'
+usage: freeciv-host [-p port] [-n] [-t] [saved-game]
+Runs a game of Freeciv that others can join, until Ctrl-C is pressed twice.
+  -p port  the port (5556)
+  -n       no password: whoever reaches the port can play
+  -t       take players from a tunnel's forwarded port (the PIA application's
+           "Take connections in"); give that port's number with -p
+Without -t the game listens to this computer alone, and others reach it through
+a computer of your own:  ssh -N -R '*:5556:127.0.0.1:5556' you@that-computer
+(its sshd needs "GatewayPorts clientspecified"; without that, only people on
+that computer can join). Nothing that is sent is encrypted beyond ssh's own part
+of the way, the password included: use one that is for this game alone.
+END
+}
+fail() { echo "freeciv-host: $*" >&2; exit 2; }
+
+port=5556 ask=1 bind=127.0.0.1
+while getopts p:nth option; do
+  case "$option" in
+    p) port="$OPTARG" ;;
+    n) ask= ;;
+    t) bind= ;;
+    h) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ $# -le 1 ] || { usage >&2; exit 2; }
+case "$port" in '' | *[!0-9]* | ??????*) fail "$port is not a port" ;; esac
+[ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail "the port is a number from 1024 to 65535"
+game="${1-}"
+if [ -n "$game" ] && [ ! -f "$game" ]; then
+  [ -f "$store/saves/$game" ] || fail "there is no saved game $game, here or in $store/saves"
+  game="$store/saves/$game"
+fi
+
+umask 077
+mkdir -p "$store/saves" || exit 1
+work="$(mktemp -d "${TMPDIR:-/tmp}/freeciv-host.XXXXXX")" || exit 1
+trap 'rm -rf "$work"' EXIT
+trap : INT
+trap 'exit 1' HUP TERM
+
+if [ -n "$ask" ]; then
+  password=
+  if [ -t 0 ]; then
+    printf 'A password for those who join (Return alone makes one): '
+    read -r password || exit 1
+  fi
+  [ -n "$password" ] || password="$(LC_ALL=C tr -dc 'a-hjkmnp-z2-9' < /dev/urandom | head -c 12)"
+  [ "${#password}" -le 40 ] || fail "a password has at most 40 letters"
+  printf '%s\n' "$password" > "$work/password"
+fi
+
+# (Everyone who comes by ssh -R has the address 127.0.0.1: the release's limit of 4 from one address is for them all.)
+{
+  echo 'set maxconnectionsperhost 64'
+  echo 'set iphide enabled'
+  [ -n "$game" ] || echo 'set topology ISO'
+} > "$work/start.serv"
+
+echo
+echo "To play in it yourself: Freeciv, Join Game, localhost, port $port. To end it: Ctrl-C twice (a game that has begun is saved)."
+[ -n "$bind" ] || echo "Players can come from every address that reaches this computer's port $port."
+echo
+
+set -- -b "$bind" -p "$port" -A none -s "$store/saves" -r "$work/start.serv"
+[ -n "$bind" ] || shift 2
+if [ -n "$ask" ]; then set -- "$@" -P "$work/password"; else set -- "$@" -O; fi
+[ -z "$game" ] || set -- "$@" -f "$game"
+"$program" "$@"
+status=$?
+echo '*** The game has ended: nobody can join now.'
+exit $status

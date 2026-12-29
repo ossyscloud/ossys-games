@@ -6,13 +6,20 @@ OpenTTD, Freeciv, Widelands, Yamagi Quake II, Vanilla Conquer's VanillaTD and Va
 
 Freeciv (`ports/freeciv`, `apps/Games/!Freeciv`) is its SDL 2 client and its server with the computer players, which
 the client starts for a game on this computer and which ends with it. Of the release's data it has every ruleset but
-the empty one, the scenarios but two, one tileset (amplio2) and its flags, and the sounds and the music, but for one
-sound: each of these has a licence that `doc/SOURCE` states with where it was found. The other tilesets are left out for
+the empty one, the scenarios but two, the tileset amplio2 and its flags, two small tilesets for maps of hexagons
+(isophex and hex2t), and the sounds and the music, but for one sound: each of these has a licence that `doc/SOURCE`
+states with where it was found. The other tilesets are left out for
 their size, or because they name artists nobody knows. The theme's icons from Ubuntu's Human theme, whose licence cannot
 be combined with the GPL, are drawn anew by `theme-icons.py`. The mouse: select chooses a unit or a city, and held sends
 the unit there; menu centres the map, and held opens a menu for the place. The keys: the arrows or the keypad move the
 unit, with Shift the map; B founds a city; W passes on to the next unit; Shift-Return ends the turn. A game saves itself
 every fifth turn and as it is left, in `~/.local/share/freeciv/saves`, and keeps the three newest of those saves.
+
+Between people: Join Game takes the name and port of a Freeciv 3.2 server elsewhere (a network relay is needed), whose
+map may be of hexagons. `freeciv-host` in a Terminal runs a game that others can join, for as long as it is open, with a
+password unless `-n` says not; `freeciv-host -h` says how people outside reach it (`ssh -R` to a computer of your own, or
+a tunnel's forwarded port). Who joins has the command level "basic": no command that uses a file or changes the game's
+settings. The public server list, looking on the local network, and the add-on installer are not here.
 
 Licence: GPL (each game's own). NOTICE says which files are under which
 licence; OSSys's own files here (the recipes, the scripts, the applications and the tests) are under GPL-2.0-or-later, as the component is.
@@ -49,7 +56,7 @@ and `pnpm check:full` always, in both browsers. The base's own tests do not
 assume this component. The recipes' own tests (`ports/<name>/test/run.ts`) are
 run by hand with node, as each says. `component.json`'s `tests` lists them all.
 
-Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Freeciv, Doom, Widelands, Quake II, VanillaTD, VanillaRA, and ScummVM's launcher and its own test engine, which also plays an MP3 and a FLAC track made by the test), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth; Freeciv's server playing a small game of computer players, keeping the newest of its saves, and going on from one; and libmad, with the two fixes its recipe applies, given MP3 streams that are not well formed, in the recipe's own `madcheck`), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
+Here: `tests/sdl.spec.ts` (LinCity-NG, OpenTTD, Freeciv, alone and joining a game of `freeciv-host`'s through the relay, Doom, Widelands, Quake II, VanillaTD, VanillaRA, and ScummVM's launcher and its own test engine, which also plays an MP3 and a FLAC track made by the test), `tests/x.spec.ts` (the original LinCity under X); `tests/media.test.ts` (OpenTTD's music through FluidSynth; Freeciv's server playing a small game of computer players, keeping the newest of its saves, and going on from one; and libmad, with the two fixes its recipe applies, given MP3 streams that are not well formed, in the recipe's own `madcheck`), `tests/checkpoint.test.ts` (Doom and LinCity-NG frozen and thawed).
 
 ## Corresponding source
 

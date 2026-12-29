@@ -1,0 +1,92 @@
+The SDL 2 client told of a game it could not join only by a line in a list of messages that was not drawn again until the
+page changed, so nothing seemed to happen. Now a box says so: when the server cannot be reached (with the reason, and
+that the network may be off), when it does not let the user in (another version, a name in use, a wrong password), and when
+the connection ends. On the page before a game, Load Game led back to the main menu in a game on another computer, still
+connected: it says why it cannot. And that page is drawn before the first messages are put on it, which had a strip of
+the main menu behind them. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/clinet.c
++++ b/client/clinet.c
+@@ -130,6 +130,8 @@ static void client_conn_close_callback(struct connection *pconn)
+   }
+ 
+   close_socket_nomessage(pconn);
++  popup_notify_dialog(_("Connection"), _("The connection to the game has ended"),
++                      reason);
+   /* If we lost connection to the internal server - kill it. */
+   client_kill_server(TRUE);
+   log_error("Lost connection to server: %s.", reason);
+--- a/client/gui-sdl2/chatline.c
++++ b/client/gui-sdl2/chatline.c
+@@ -145,7 +145,7 @@ static int load_selected_game_callback(struct widget *pwidget)
+   if (PRESSED_EVENT(main_data.event)) {
+     char *filename = (char*)pwidget->data.ptr;
+ 
+-    if (is_server_running()) {
++    if (is_server_running() || can_client_access_hack()) {
+       send_chat_printf("/load %s", filename);
+ 
+       if (get_client_page() == PAGE_LOAD) {
+@@ -153,6 +153,10 @@ static int load_selected_game_callback(struct widget *pwidget)
+       } else if (get_client_page() == PAGE_START) {
+         popdown_load_game_dialog();
+       }
++    } else if (client.conn.established) {
++      popdown_load_game_dialog();
++      output_window_append(ftc_client,
++                           _("Only whoever runs this game can load a saved one."));
+     } else {
+       set_client_page(PAGE_MAIN);
+     }
+@@ -866,6 +870,10 @@ static void popup_conn_list_dialog(void)
+   conn_dlg->begin_widget_list = buf;
+   /* ------------------------------------------------------------ */
+ 
++  /* Drawn now, since a server's messages may come before the update asked for
++   * next, and a line's ground is what is drawn where it goes. */
++  redraw_group(conn_dlg->begin_widget_list, conn_dlg->end_widget_list, 0);
++
+   conn_list_dialog_update();
+ }
+ 
+--- a/client/gui-sdl2/connectdlg.c
++++ b/client/gui-sdl2/connectdlg.c
+@@ -57,6 +57,7 @@
+ #include "widget.h"
+ 
+ #include "connectdlg.h"
++#include "dialogs.h"
+ 
+ static struct server_list *server_list = NULL;
+ static struct server_scan *server_scan = NULL;
+@@ -93,8 +94,19 @@ static int connect_callback(struct widget *pwidget)
+     if (connect_to_server(user_name, server_host, server_port,
+                           errbuf, sizeof(errbuf)) != -1) {
+     } else {
++      char lines[1024];
++
+       output_window_append(ftc_any, errbuf);
+ 
++      /* The list of messages is not drawn again while this page is up. */
++      fc_snprintf(lines, sizeof(lines),
++                  _("%s, port %d: %s\n\n"
++                    "Is the name right, and the port, and is the game being run?\n"
++                    "Is the network on? (Configure, Network)"),
++                  server_host, server_port, errbuf);
++      popup_notify_dialog(_("Join Game"), _("Could not reach the game"),
++                          lines);
++
+       /* button up */
+       unselect_widget_action();
+       set_wstate(pwidget, FC_WS_SELECTED);
+--- a/client/packhand.c
++++ b/client/packhand.c
+@@ -451,6 +451,8 @@ void handle_server_join_reply(bool you_can_join, const char *message,
+     server_connect();
+ 
+     set_client_page(PAGE_MAIN);
++    popup_notify_dialog(_("Join Game"), _("The game did not let you in"),
++                        message);
+   }
+   if (strcmp(s_capability, our_capability) == 0) {
+     return;

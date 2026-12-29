@@ -1,8 +1,10 @@
 // The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Freeciv, Doom, Widelands, Quake II, VanillaTD, VanillaRA and ScummVM from /apps/Games.
 // Moved from the base's tests/e2e/sdl.spec.ts with the split.
+import { spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
+import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 import { expect, test } from "@playwright/test";
-import { boot, item, openTerminal, sh, viewer } from "@ossys/test-kit/e2e";
+import { boot, item, openTerminal, repo, sh, textOf, viewer } from "@ossys/test-kit/e2e";
 
 // LinCity-NG (components/ossys-games/ports/lincity-ng), the first game: /apps/Games is a directory of the Filer's like any
 // other, and a double-click on !LinCity runs it. The main menu comes up in its window (800 by 544, from its
@@ -166,6 +168,113 @@ test("Freeciv runs from /apps/Games: a new game from its menu, a city, the end o
   await sh(page, term, "while pgrep freeciv; do sleep 0.5; done", 30_000);
   const save = "~/.local/share/freeciv/saves/freeciv-????-??-??-????-T0002-*-interrupted.sav.xz";
   expect(await sh(page, term, `xz -dc ${save} | sed -n '/^username="user"/,/^ncities/p' | tail -n 1`)).toContain("ncities=1");
+});
+
+// Freeciv between people. freeciv-host runs a game others can join, here on 127.0.0.1 of OSSys as ssh -R wants it, and in
+// ssh's place a few lines of Python carry one connection from outside to it. Join Game reaches that outside address
+// through the relay helper: so one page is host and guest, and the guest comes from outside. The password refuses, then
+// lets in; the guest stays at the level "basic", alone or not, and gets no more even from the console; the two are in one
+// game; and when the host ends it the guest is told and the game is saved.
+test("Freeciv joins a game outside OSSys through the relay, one that freeciv-host runs: its password, and what a guest may do", async ({ page }) => {
+  test.setTimeout(240_000);
+  // The place where they meet: the first connection, the host's, is joined to the second, the guest's.
+  const ends: Socket[] = [];
+  const outside = createServer((c) => { c.on("error", () => c.destroy()); if (ends.push(c) === 2) { ends[0]!.pipe(c); c.pipe(ends[0]!); } });
+  await new Promise<void>((r) => outside.listen(0, "127.0.0.1", r));
+  const port = (outside.address() as AddressInfo).port;
+  const free = createServer();
+  await new Promise<void>((r) => free.listen(0, "127.0.0.1", r));
+  const relay = (free.address() as AddressInfo).port;
+  await new Promise((r) => free.close(r));
+  const helper = spawn("python3", [new URL("tools/ossys-netd/ossys-netd.py", repo).pathname, "--port", String(relay)], { env: { ...process.env, OSSYS_NETD_TOKEN: "playwright-freeciv-token" }, stdio: "ignore" });
+  try {
+    await expect.poll(() => new Promise((r) => { const c = connect(relay, "127.0.0.1", () => { c.destroy(); r(true); }); c.on("error", () => r(false)); })).toBe(true);
+    await page.addInitScript((o) => localStorage.setItem("ossys-options", JSON.stringify(o)), [["network.mode", "Relay only"], ["network.relay", `ws://127.0.0.1:${relay}/ossys-net/1`], ["network.token", "playwright-freeciv-token"]]);
+    await boot(page);
+    const term = await openTerminal(page), said = textOf(term);
+    const front = () => term.locator(".titlebar").click({ position: { x: 200, y: 4 } });
+    const line = async (text: string) => { await page.keyboard.type(text); await page.keyboard.press("Enter"); };
+    await sh(page, term, `python -c $'import socket as s, threading as t\\ndef go(a, b, d):\\n while d: b.sendall(d); d = a.recv(65536)\\n b.close()\\no = s.create_connection(("127.0.0.1", ${port}))\\nd = o.recv(65536)\\ni = s.create_connection(("127.0.0.1", 5556))\\nt.Thread(target=go, args=(i, o, i.recv(65536))).start() if not i.sendall(d) else 0\\ngo(o, i, o.recv(65536))' 2>/dev/null &`);
+    await expect.poll(() => ends.length, { timeout: 20_000 }).toBe(1);
+    await line("freeciv-host");
+    await expect(said).toContainText("A password for those who join");
+    await line("open sesame");
+    await expect(said).toContainText("OTHERS CAN JOIN THIS GAME by port 5556", { timeout: 60_000 });
+    await expect(said).toContainText("The password is: open sesame");
+
+    await page.locator('#iconbar .icon[data-icon-name="Apps"]').click();
+    await item(viewer(page, "/apps"), "Games").dblclick();
+    await item(viewer(page, "/apps/Games"), "!Freeciv").dblclick();
+    const win = page.locator('.window[data-kind="canvas"]').filter({ has: page.locator('.title:text-is("Freeciv")') });
+    await expect(win).toBeVisible({ timeout: 60_000 });
+    const canvas = win.locator("canvas");
+    const { width, height } = (await canvas.boundingBox())!, x = width / 2, y = height / 2;
+    const click = (x: number, y: number) => canvas.click({ position: { x, y } });
+    /** Which of these places are light, as "1" and "0" (the parchment of its pages and dialogues). */
+    const light = (...at: [number, number][]) => canvas.evaluate((el, at) => {
+      const g = (el as HTMLCanvasElement).getContext("2d")!;
+      return at.map(([x, y]) => { const d = g.getImageData(x, y, 1, 1).data; return d[0]! + d[1]! + d[2]! > 500 ? 1 : 0; }).join("");
+    }, at);
+    const field = async (x: number, y: number, text: string) => {
+      await click(x, y);
+      await page.keyboard.press("End");
+      for (let i = 0; i < 20; i++) await page.keyboard.press("Backspace");
+      await line(text);
+    };
+    const menu = () => light([width - 160, height - 160], [20, height - 80], [width - 20, 40]);
+    await expect.poll(menu, { timeout: 60_000 }).toBe("100");
+    await click(width - 105, height - 80);
+    // (The dialogue that asks name, computer and port, then the smaller one that asks the password.)
+    const dialogue = () => light([x - 150, y + 37], [x - 150, y + 130]);
+    await expect.poll(dialogue).toBe("11");
+    await field(x + 10, y - 15, "Guest");
+    await field(x + 10, y + 22, "127.0.0.1");
+    await field(x + 10, y + 60, String(port));
+    await click(x - 70, y + 103);
+    await expect(said).toContainText("Connection request from Guest", { timeout: 30_000 });
+    for (const password of ["open barley", "open sesame"]) {
+      await expect.poll(dialogue, { timeout: 20_000 }).toBe("10");
+      await expect(said).not.toContainText("Guest has connected");
+      await field(x, y - 9, password);
+      await click(x - 70, y + 25);
+      await page.waitForTimeout(3000); // (the server takes a second to say no)
+    }
+    await expect(said).toContainText("Guest has connected", { timeout: 20_000 });
+    await expect.poll(menu, { timeout: 20_000 }).toBe("111");
+    const commands = ["/set aifill 2", "/load x", "/read x", "/save x", "/cmdlevel hack", "/rulesetdir classic", "/quit"];
+    for (const text of [...commands, "that is all"]) { await click(x, height - 54); await line(text); }
+    await expect(said).toContainText("<Guest> that is all", { timeout: 20_000 });
+    await front();
+    await line("cmdlevel hack Guest");
+    await expect(said).toContainText("nobody is given more than 'ctrl'");
+    await line("list connections");
+    await expect(said).toContainText("Guest from localhost (player Guest) command access level basic");
+    await line("show aifill");
+    await expect(said).toContainText(/aifill +\+ +7 /);
+    expect((await said.textContent())!.split("Connection request from Guest")[1]).not.toMatch(/Loading|classic rules|vote/i);
+
+    // The game, begun by the guest's Start, and ended by the host.
+    await win.locator(".titlebar").click({ position: { x: width - 100, y: 4 } });
+    await expect(async () => { await click(width - 50, height - 24); await expect.poll(() => light([width - 20, 60], [width - 20, height - 80]), { timeout: 10_000 }).toBe("01"); }).toPass({ timeout: 60_000 });
+    await front();
+    await page.keyboard.press("Control+c");
+    await page.waitForTimeout(200);
+    await page.keyboard.press("Control+c");
+    await expect(said).toContainText("The game has ended: nobody can join now.", { timeout: 20_000 });
+    expect(await sh(page, term, "ls ~/.local/share/freeciv/saves /tmp")).toMatch(/T0001-.*-interrupted\.sav\.xz\n(?!.*freeciv-host)/s);
+    // (The menu again, with the box that says so over it.)
+    await expect.poll(async () => `${await menu()} ${await light([x - 120, y + 38])}`, { timeout: 20_000 }).toBe("100 1");
+    // The saved game taken up again by its name, this time for anybody.
+    await front();
+    await line("freeciv-host -n $(ls ~/.local/share/freeciv/saves)");
+    await expect(said).toContainText("THERE IS NO PASSWORD: whoever reaches the port can play.", { timeout: 60_000 });
+    await line("list players");
+    await expect(said).toContainText(/List of players:[^]*user Guest/);
+  } finally {
+    outside.close();
+    for (const c of ends) c.destroy();
+    helper.kill();
+  }
 });
 
 // Chocolate Doom with Freedoom (components/ossys-games/ports/chocolate-doom), the third game: a double-click on !Doom opens its window, after it has cached its sounds,

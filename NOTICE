@@ -53,10 +53,14 @@ ports/scummvm
     fork in backends/platform/sdl/posix/posix.cpp): GPL-3.0-or-later, as ScummVM.
 ports/freeciv/patches
     Patches to Freeciv's Meson build, utility/netfile.c, common/requirements.c,
-    common/aicore/path_finding.c, common/game.h, server/sernet.c, srv_main.c and
-    stdinhand.c, client/connectdlg_common.c, its SDL 2 client, three rulesets'
+    common/aicore/path_finding.c, common/game.h, common/networking/packets.c, its
+    server (auth.c, civserver.c, connecthand.c, gamehand.c, sernet.c, srv_main.c,
+    srv_main.h and stdinhand.c), its client (clinet.c, connectdlg_common.c,
+    options.c, packhand.c and the SDL 2 client), three rulesets'
     settings, the list of sounds and the theme's credits: GPL-2.0-or-later, as
     Freeciv. Each says why it is there in its header.
+ports/freeciv/freeciv-host
+    OSSys's own, the command that runs a game others can join: GPL-2.0-or-later.
 ports/freeciv/theme-icons.py
     OSSys's own, a script that draws icons into the pictures of Freeciv's theme in
     place of those from Ubuntu's Human theme (CC BY-SA, which cannot be combined

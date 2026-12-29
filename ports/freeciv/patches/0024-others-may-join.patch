@@ -1,0 +1,302 @@
+A server that people elsewhere can reach (the command freeciv-host; build.sh). --Others: the commands load and read,
+which read files, need the access level hack, no command is run by a vote (one player alone has the majority), nobody
+is given a level above ctrl, and only a client on this computer can prove itself the owner's. --Password FILE, with
+that: nobody is let in, or told anything of the game, without the password that is the file's first line; the packets and
+the client's boxes are those of the release's own database of users, which is not built here. The console says that
+others can join, and by what password. Without either option the server is as it was, but for faults mended: a compressed
+packet is not inflated for one who has not joined yet (it could come to 245 MB); the packet that chooses a ruleset was refused to those without the
+level hack only in the log, and with the setting iphide players still saw each other's addresses in the list of
+connections and when somebody left. GPL-2.0-or-later, as Freeciv.
+
+--- a/common/networking/packets.c
++++ b/common/networking/packets.c
+@@ -446,6 +446,13 @@ void *get_packet_from_connection_raw(struct connection *pc,
+     return NULL;
+   }
+ 
++  if (compressed_packet && is_server() && !pc->established) {
++    /* No client begins so, and what it inflates to is not for a stranger. */
++    connection_close(pc, _("compressed packet before the login"));
++
++    return NULL;
++  }
++
+   if (compressed_packet) {
+     uLong compressed_size = whole_packet_len - header_size;
+     int decompress_factor = 80;
+--- a/server/auth.c
++++ b/server/auth.c
+@@ -153,6 +153,23 @@ bool auth_user(struct connection *pconn, char *username)
+   return TRUE;
+ }
+ 
++/************************************************************************//**
++  Whether this is the one password of a game that has one (--Password). It
++  takes as long whatever is wrong with it.
++****************************************************************************/
++static bool is_join_password(const char *password)
++{
++  char given[sizeof(srvarg.join_password)] = "";
++  int i, differ = strlen(password) >= sizeof(given);
++
++  sz_strlcpy(given, password);
++  for (i = 0; i < sizeof(given); i++) {
++    differ |= given[i] ^ srvarg.join_password[i];
++  }
++
++  return differ == 0;
++}
++
+ /************************************************************************//**
+   Receives a password from a client and verifies it.
+ ****************************************************************************/
+@@ -189,8 +206,10 @@ bool auth_handle_reply(struct connection *pconn, char *password)
+   } else if (pconn->server.status == AS_REQUESTING_OLD_PASS) {
+     bool success = FALSE;
+ 
+-    if (script_fcdb_call("user_verify", pconn, password, &success)
+-        && success) {
++    if (srvarg.join_password[0] != '\0'
++        ? is_join_password(password)
++        : script_fcdb_call("user_verify", pconn, password, &success)
++          && success) {
+       establish_new_connection(pconn);
+     } else {
+       pconn->server.status = AS_FAILED;
+--- a/server/civserver.c
++++ b/server/civserver.c
+@@ -192,6 +192,26 @@ int main(int argc, char *argv[])
+     } else if (is_option("--Newusers", argv[inx])) {
+       srvarg.auth_allow_newusers = TRUE;
+ #endif /* HAVE_FCDB */
++    } else if (is_option("--Others", argv[inx])) {
++      srvarg.others_join = TRUE;
++    } else if ((option = get_option_malloc("--Password", argv, &inx, argc, TRUE))) {
++      FILE *file = fc_fopen(option, "r");
++      char *line = file != NULL ? fgets(srvarg.join_password,
++                                        sizeof(srvarg.join_password), file)
++                                : NULL;
++
++      if (file != NULL) {
++        fclose(file);
++      }
++      if (line != NULL) {
++        line[strcspn(line, "\r\n")] = '\0';
++      }
++      if (srvarg.join_password[0] == '\0') {
++        fc_fprintf(stderr, _("There is no password in \"%s\".\n"), option);
++        exit(EXIT_FAILURE);
++      }
++      free(option);
++      srvarg.others_join = TRUE;
+     } else if ((option = get_option_malloc("--Serverid", argv, &inx, argc, FALSE))) {
+       sz_strlcpy(srvarg.serverid, option);
+       free(option);
+@@ -317,6 +337,14 @@ int main(int argc, char *argv[])
+     cmdhelp_add(help, "k", "keep",
+                 _("Keep updating game information on metaserver even after "
+                   "failure")),
++    cmdhelp_add(help, "O", "Others",
++                _("Others may join: no command that uses files, and no access "
++                  "above 'ctrl', but from this console and this computer"));
++    cmdhelp_add(help, "P",
++                /* TRANS: "Password" is exactly what user must type, do not translate. */
++                _("Password FILE"),
++                _("Let nobody in without the password that is FILE's first "
++                  "line (implies --Others)"));
+     cmdhelp_add(help, "p",
+                 /* TRANS: "port" is exactly what user must type, do not translate. */
+                 _("port PORT"),
+--- a/server/connecthand.c
++++ b/server/connecthand.c
+@@ -510,7 +510,14 @@ bool handle_login_request(struct connection *pconn,
+     dsend_packet_connect_msg(pconn, game.server.connectmsg);
+   }
+ 
+-  if (srvarg.auth_enabled) {
++  if (srvarg.join_password[0] != '\0') {
++    sz_strlcpy(pconn->username, req->username);
++    dsend_packet_authentication_req(pconn, AUTH_LOGIN_FIRST,
++                                    _("The password of this game:"));
++    pconn->server.auth_settime = time(NULL);
++    pconn->server.status = AS_REQUESTING_OLD_PASS;
++    return TRUE;
++  } else if (srvarg.auth_enabled) {
+     return auth_user(pconn, req->username);
+   } else {
+     sz_strlcpy(pconn->username, req->username);
+@@ -530,6 +537,7 @@ bool handle_login_request(struct connection *pconn,
+ void lost_connection_to_client(struct connection *pconn)
+ {
+   const char *desc = conn_description(pconn);
++  const char *told = game.server.ip_hide ? pconn->username : desc;
+ 
+   fc_assert_ret(pconn->server.is_closing);
+ 
+@@ -538,7 +546,7 @@ void lost_connection_to_client(struct connection *pconn)
+   /* Special color (white on black) for player loss */
+   notify_conn(game.est_connections, NULL, E_CONNECTION,
+               conn_controls_player(pconn) ? ftc_player_lost : ftc_server,
+-              _("Lost connection: %s."), desc);
++              _("Lost connection: %s."), told);
+ 
+   connection_detach(pconn, TRUE);
+   send_conn_info_remove(pconn->self, game.est_connections);
+--- a/server/gamehand.c
++++ b/server/gamehand.c
+@@ -1193,6 +1193,7 @@ void handle_ruleset_select(struct connection *pc,
+ 
+   if (pc->access_level < ALLOW_HACK) {
+     log_verbose("Attempt to set ruleset from non-hack level connection");
++    return;
+   }
+ 
+   name = modpack_file_from_ruleset_cache(packet->modpack);
+@@ -1239,7 +1240,10 @@ void handle_single_want_hack_req(struct connection *pc,
+   const char *token = NULL;
+   bool you_have_hack = FALSE;
+ 
+-  if ((secfile = secfile_load(get_challenge_fullname(pc), FALSE))) {
++  if (srvarg.others_join && strncmp(pc->server.ipaddr, "127.", 4) != 0
++      && strcmp(pc->server.ipaddr, "::1") != 0) {
++    /* Not on this computer. */
++  } else if ((secfile = secfile_load(get_challenge_fullname(pc), FALSE))) {
+     token = secfile_lookup_str(secfile, "challenge.token");
+     you_have_hack = (token && strcmp(token, packet->token) == 0);
+     secfile_destroy(secfile);
+--- a/server/sernet.c
++++ b/server/sernet.c
+@@ -688,7 +688,7 @@ enum server_events server_sniff_all_input(void)
+ 
+     /* if we've waited long enough after a failure, respond to the client */
+     conn_list_iterate(game.all_connections, pconn) {
+-      if (srvarg.auth_enabled
++      if ((srvarg.auth_enabled || srvarg.join_password[0] != '\0')
+           && !pconn->server.is_closing
+           && pconn->server.status != AS_ESTABLISHED) {
+         auth_process_status(pconn);
+--- a/server/srv_main.c
++++ b/server/srv_main.c
+@@ -284,6 +284,8 @@ void srv_init(void)
+   srvarg.fcdb_enabled = FALSE;
+   srvarg.fcdb_conf = NULL;
+   srvarg.auth_enabled = FALSE;
++  srvarg.others_join = FALSE;
++  srvarg.join_password[0] = '\0';
+   srvarg.auth_allow_guests = FALSE;
+   srvarg.auth_allow_newusers = FALSE;
+ 
+@@ -3638,6 +3640,19 @@ void fc__noreturn srv_main(void)
+ 
+     log_normal(_("Now accepting new client connections on port %d."),
+                srvarg.port);
++    if (srvarg.others_join) {
++      con_write(C_COMMENT, _("*** OTHERS CAN JOIN THIS GAME by port %d, "
++                             "until it ends."), srvarg.port);
++      if (srvarg.join_password[0] != '\0') {
++        con_write(C_COMMENT, _("*** The password is: %s"),
++                  srvarg.join_password);
++      } else {
++        con_write(C_COMMENT, _("*** THERE IS NO PASSWORD: whoever reaches "
++                               "the port can play."));
++      }
++      con_write(C_COMMENT, _("*** \"list connections\" shows who is here, "
++                             "\"kick <name>\" sends one away."));
++    }
+     /* Remain in S_S_INITIAL until all players are ready. */
+     while (S_E_FORCE_END_OF_SNIFF != server_sniff_all_input()) {
+       /* When force_end_of_sniff is used in pregame, it means that the server
+--- a/server/srv_main.h
++++ b/server/srv_main.h
+@@ -57,6 +57,9 @@ struct server_arguments {
+   bool auth_enabled;            /* defaults to FALSE */
+   bool auth_allow_guests;       /* defaults to FALSE */
+   bool auth_allow_newusers;     /* defaults to FALSE */
++  /* others may join: the commands that use files are this computer's alone */
++  bool others_join;             /* defaults to FALSE */
++  char join_password[MAX_LEN_NAME]; /* defaults to none */
+   enum announce_type announce;
+   int fatal_assertions;         /* default to -1 (disabled). */
+ };
+--- a/server/stdinhand.c
++++ b/server/stdinhand.c
+@@ -279,6 +279,19 @@ void stdinhand_free(void)
+   }
+ }
+ 
++/**********************************************************************//**
++  The access a command needs. Where others may join, the commands that read
++  files are not theirs.
++**************************************************************************/
++static enum cmdlevel level_needed(enum command_id cmd)
++{
++  if (srvarg.others_join && (cmd == CMD_LOAD || cmd == CMD_READ_SCRIPT)) {
++    return ALLOW_HACK;
++  }
++
++  return command_level(command_by_number(cmd));
++}
++
+ /**********************************************************************//**
+   Whether the caller can use the specified command. caller == NULL means
+   console.
+@@ -288,7 +301,7 @@ static bool may_use(struct connection *caller, enum command_id cmd)
+   if (!caller) {
+     return TRUE;  /* on the console, everything is allowed */
+   }
+-  return (caller->access_level >= command_level(command_by_number(cmd)));
++  return (caller->access_level >= level_needed(cmd));
+ }
+ 
+ /**********************************************************************//**
+@@ -1528,6 +1541,13 @@ static bool cmdlevel_command(struct connection *caller, char *str, bool check)
+     goto CLEAN_UP;
+   }
+ 
++  if (srvarg.others_join && level > ALLOW_CTRL) {
++    cmd_reply(CMD_CMDLEVEL, caller, C_FAIL,
++              _("Others can join this game: nobody is given more than '%s'."),
++              cmdlevel_name(ALLOW_CTRL));
++    goto CLEAN_UP;
++  }
++
+   if (check) {
+     return TRUE;                /* looks good */
+   }
+@@ -4543,9 +4563,11 @@ static bool handle_stdin_input_real(struct connection *caller, char *str,
+     return FALSE;
+   }
+ 
+-  level = command_level(command_by_number(cmd));
++  level = level_needed(cmd);
+ 
+-  if (conn_can_vote(caller, NULL) && level == ALLOW_CTRL
++  /* (Where others may join, no command is run by a vote: one player alone
++   * would have the majority.) */
++  if (!srvarg.others_join && conn_can_vote(caller, NULL) && level == ALLOW_CTRL
+       && conn_get_access(caller) == ALLOW_BASIC && !check
+       && !vote_would_pass_immediately(caller, cmd)) {
+     struct vote *vote;
+@@ -4601,7 +4623,8 @@ static bool handle_stdin_input_real(struct connection *caller, char *str,
+   }
+ 
+   if (caller
+-      && !((check || vote_would_pass_immediately(caller, cmd))
++      && !(!srvarg.others_join
++           && (check || vote_would_pass_immediately(caller, cmd))
+            && conn_get_access(caller) >= ALLOW_BASIC
+            && level == ALLOW_CTRL)
+       && conn_get_access(caller) < level) {
+@@ -6691,7 +6714,11 @@ static void show_connections(struct connection *caller)
+     cmd_reply(CMD_LIST, caller, C_COMMENT, _("<no connections>"));
+   } else {
+     conn_list_iterate(game.all_connections, pconn) {
+-      sz_strlcpy(buf, conn_description(pconn));
++      if (game.server.ip_hide && caller && caller->access_level < ALLOW_ADMIN) {
++        sz_strlcpy(buf, pconn->username);
++      } else {
++        sz_strlcpy(buf, conn_description(pconn));
++      }
+       if (pconn->established) {
+         cat_snprintf(buf, sizeof(buf), " command access level %s",
+                      cmdlevel_name(pconn->access_level));
