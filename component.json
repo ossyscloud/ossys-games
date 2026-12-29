@@ -15,7 +15,8 @@
     "yquake2",
     "vanilla-conquer",
     "scummvm",
-    "freeciv"
+    "freeciv",
+    "open-annihilation"
   ],
   "apps": [
     "Games/!Doom",
@@ -23,6 +24,7 @@
     "Games/!Freeciv",
     "Games/!LinCity",
     "Games/!LinCityX",
+    "Games/!OpenAnnihilation",
     "Games/!OpenTTD",
     "Games/!Quake2",
     "Games/!ScummVM",

@@ -1,0 +1,46 @@
+#!/bin/sh
+# OpenAnnihilation: Open Annihilation, an engine for the game data of Total Annihilation (1997), as modified for OSSys
+# (components/ossys-games/ports/open-annihilation; GPL-3.0-only, in doc/LICENSE beside this file; doc/SOURCE says what
+# was changed). An independent project's program: not the original, nor made or endorsed by those who made or own it.
+# The game data is the player's own and is not part of OSSys: the folder of an installed copy (a shop's, or one from
+# the CDs) as ~/OpenAnnihilation, so that totala1.hpi is in it, in any letter case. It is only read. Without it this
+# says so and stops. Maps and mods go in ~/.local/share/open-annihilation/player, where saved games, replays and
+# photographs are; settings are in ~/.config/open-annihilation (/home is lost on reload unless it is kept in Dropbox or a
+# folder of the computer). What the game says is in its own log, in ~/.local/share/open-annihilation/logs.
+data="${HOME:-/home}/OpenAnnihilation"
+if ! ls "$data" 2>/dev/null | grep -qiE '^(totala1|tademo)\.hpi$'; then
+  cat <<TEXT
+OpenAnnihilation needs the game data of Total Annihilation (1997),
+which is not part of OSSys.
+
+Copy the whole folder of your own installed copy of the game here,
+updated to version 3.1 (as the copies sold now are), as
+$data, so that
+$data/totala1.hpi
+is there, then run !OpenAnnihilation again. It plays the files whose
+names end in .hpi, .ufo, .ccx and .gp3, and the folder music; the
+.exe and .dll files are not used. The letter case of the names does
+not matter. Files straight from the CDs must first be installed, and
+updated, on another computer.
+
+This is an independent engine, not made or endorsed by the makers or
+the owners of Total Annihilation.
+TEXT
+  exit 1
+fi
+# The first start: Hardware 2D, which falls back to Software by itself; a window that most desktops hold; nothing asked
+# of the network (this build cannot); and no wall at the window's edges, which a page cannot make. All but the network
+# are changed in the game's Settings, which keep what was last chosen.
+conf="${XDG_CONFIG_HOME:-${HOME:-/home}/.config}/open-annihilation" player="${XDG_DATA_HOME:-${HOME:-/home}/.local/share}/open-annihilation/player"
+mkdir -p "$conf" "$player"
+if [ ! -f "$conf/preferences.conf" ]; then
+  cat > "$conf/preferences.conf" <<TEXT
+open-annihilation-preferences 1
+"open-annihilation.content-updates" "never"
+"open-annihilation.first-run" "done"
+"open-annihilation.hardware-acceleration" "basic"
+"open-annihilation.window-edge" "free"
+"open-annihilation.window-place" "window 1024x768 at 0,0 on 0,0,1,1"
+TEXT
+fi
+SDL_VIDEO_HIGHDPI_DISABLED=1 OSSYS_LOG_TO=syslog:OpenAnnihilation exec "$APP/open-annihilation" --game-dir "$data" --user-folder "$player" "$@"

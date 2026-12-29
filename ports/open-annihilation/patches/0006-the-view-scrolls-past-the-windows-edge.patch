@@ -1,0 +1,93 @@
+The view scrolls while the pointer is on the window's outermost pixels, and the game holds the pointer there by grabbing
+it for the window or by putting it back. A page can do neither, so in a window the pointer slid across the edge and the
+view stood still. Here a pointer that left by an edge goes on pushing at it until it comes back, or until another
+window takes the keyboard.
+
+GPL-3.0-only, as Open Annihilation.
+
+--- a/src/app/include/oa/app/runtime.hpp
++++ b/src/app/include/oa/app/runtime.hpp
+@@ -26103,6 +26103,11 @@
+     /// other screen has shown and the match's screen has kept its size.
+     /// Until then the screen's edges do not scroll the camera.
+     bool match_pointer_known_ = false;
++#if defined(__ossys__)
++    /// The place on the match's edge the pointer left the window by, while
++    /// it is outside; none when it left from the middle or is inside.
++    std::optional<SDL_FPoint> left_by_edge_;
++#endif
+     /// The sticky window edge's memory. The runtime puts the pointer back,
+     /// or confines it on Wayland, while it holds, and only on a match's window.
+     StickyEdge sticky_edge_{};
+--- a/src/app/runtime_events.cpp
++++ b/src/app/runtime_events.cpp
+@@ -81,6 +81,33 @@
+            std::tolower(static_cast<unsigned char>(text[0])) == answered;
+ }
+ 
++#if defined(__ossys__)
++/// Tells which place on the match's edge the pointer left the window by. The
++/// last place reported may be some way inside, as a quick pointer is reported
++/// only now and then: an eighth of the way in still counts as the edge.
++///
++/// @param x the last place reported, in the match's pixels
++/// @param y the last place reported, in the match's pixels
++/// @param width the match's width
++/// @param height the match's height
++/// @return the place on the edge or in the corner, or nothing from the middle
++std::optional<SDL_FPoint> edge_left_by(float x, float y, int32_t width, int32_t height) {
++    const auto far_x = static_cast<float>(width - 1), far_y = static_cast<float>(height - 1);
++    const float in_x = std::min(x, far_x - x), in_y = std::min(y, far_y - y);
++    const bool side = in_x < far_x / 8, end = in_y < far_y / 8;
++    if (!side && !end)
++        return std::nullopt;
++    // The nearer edge, or both where the pointer was in the corner itself.
++    constexpr float corner = 16;
++    SDL_FPoint place{x, y};
++    if (side && (!end || in_x <= in_y || in_x < corner))
++        place.x = x < far_x / 2 ? 0 : far_x;
++    if (end && (!side || in_y < in_x || in_y < corner))
++        place.y = y < far_y / 2 ? 0 : far_y;
++    return place;
++}
++#endif
++
+ } // namespace
+ 
+ void Runtime::handle_sdl_event(SDL_Event& event, bool& running) {
+@@ -148,6 +175,19 @@
+             render_match_surface();
+         return;
+     }
++#if defined(__ossys__)
++    if (event.type == SDL_EVENT_WINDOW_MOUSE_ENTER)
++        left_by_edge_.reset();
++    if (event.type == SDL_EVENT_WINDOW_MOUSE_LEAVE)
++        left_by_edge_ = screen_ == Screen::match && match_pointer_known_
++                            ? edge_left_by(
++                                  match_pointer_x_,
++                                  match_pointer_y_,
++                                  match_layout_.width,
++                                  match_layout_.height
++                              )
++                            : std::nullopt;
++#endif
+     // The pointer outside the window has no place on the screen until it
+     // comes back. A soft wall puts it back on the edge it crossed, and the
+     // view keeps scrolling from that last pixel.
+--- a/src/app/runtime_camera.cpp
++++ b/src/app/runtime_camera.cpp
+@@ -1032,6 +1032,13 @@
+         std::optional<SDL_FPoint> touched;
+         if (match_pointer_known_ && (flags & SDL_WINDOW_MOUSE_FOCUS) != 0)
+             touched = SDL_FPoint{match_pointer_x_, match_pointer_y_};
++#if defined(__ossys__)
++        // The desktop cannot hold the pointer in a window, so one that went
++        // out past an edge still pushes at that edge, until it comes back or
++        // another window takes the keyboard.
++        else if ((flags & SDL_WINDOW_MOUSE_FOCUS) == 0 && (flags & SDL_WINDOW_INPUT_FOCUS) != 0)
++            touched = left_by_edge_;
++#endif
+ #ifdef SDL_PLATFORM_MACOS
+         else if ((flags & SDL_WINDOW_MOUSE_FOCUS) == 0)
+             touched = full_screen_edge_point(

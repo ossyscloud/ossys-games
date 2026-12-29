@@ -1,0 +1,24 @@
+The version line, in the log and on the main menu, says what this build is for. It said linux-x86_64.
+
+GPL-3.0-only, as Open Annihilation.
+
+--- a/src/app/include/oa/app/version_line.hpp
++++ b/src/app/include/oa/app/version_line.hpp
+@@ -52,6 +52,8 @@
+ #endif
+ #elif defined(__ANDROID__)
+     return "android";
++#elif defined(__ossys__)
++    return "ossys";
+ #elif defined(__linux__)
+ #if defined(__aarch64__)
+     return "linux-arm64";
+@@ -77,6 +79,8 @@
+     return "x86";
+ #elif defined(__arm__) || defined(_M_ARM)
+     return "arm";
++#elif defined(__wasm32__)
++    return "wasm32";
+ #else
+     return "unknown";
+ #endif

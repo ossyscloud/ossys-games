@@ -1,0 +1,31 @@
+WebAssembly rounds to nearest and has no other mode, so <fenv.h> does not define FE_TOWARDZERO. Two of the game's
+own fault injections (which only its self-checks use) ask for it.
+
+GPL-3.0-only, as Open Annihilation.
+
+--- a/src/app/runtime_present.cpp
++++ b/src/app/runtime_present.cpp
+@@ -1232,7 +1232,11 @@
+     if (render_fault_due(RenderFaultPoint::present))
+         throw PresentError("injected present error");
+     if (render_fault_due(RenderFaultPoint::float_state))
++#if defined(FE_TOWARDZERO)
+         std::fesetround(FE_TOWARDZERO);
++#else
++        throw PresentError("this machine rounds to nearest and has no other mode");
++#endif
+     if (!SDL_RenderPresent(sdl_.renderer))
+         note_present_refused("SDL_RenderPresent");
+     oa::base::float_precision::restore_program_float_control();
+@@ -1808,7 +1812,11 @@
+     if (render_fault_due(RenderFaultPoint::present))
+         throw PresentError("injected present error");
+     if (render_fault_due(RenderFaultPoint::float_state))
++#if defined(FE_TOWARDZERO)
+         std::fesetround(FE_TOWARDZERO);
++#else
++        throw PresentError("this machine rounds to nearest and has no other mode");
++#endif
+     if (!SDL_RenderPresent(sdl_.renderer))
+         note_present_refused("SDL render");
+     oa::base::float_precision::restore_program_float_control();

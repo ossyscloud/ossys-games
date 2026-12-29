@@ -65,6 +65,18 @@ ports/freeciv/theme-icons.py
     OSSys's own, a script that draws icons into the pictures of Freeciv's theme in
     place of those from Ubuntu's Human theme (CC BY-SA, which cannot be combined
     with the GPL): GPL-2.0-or-later, as are the icons.
+ports/open-annihilation/patches
+    Patches to Open Annihilation's renderer choice, HTTP client, version line, event
+    and camera code: GPL-3.0-only, as Open Annihilation. Each says why it is there in
+    its header.
+ports/open-annihilation/bench
+    OSSys's own, a script that measures a battle in the game, with its view and
+    settings: GPL-3.0-only.
+ports/open-annihilation/icons.py
+    OSSys's own, a script that draws the icons in the program, in place of the
+    project's own (all rights reserved; none is here): GPL-3.0-only, as are the
+    icons. The application's icon (apps/Games/!OpenAnnihilation/!Sprites) is
+    OSSys's own drawing too.
 ports/libmad/patches
     Two patches to libmad's bit.c, frame.c, layer12.c and layer3.c (checks for
     streams that are not well formed), from Debian's package of libmad,
@@ -94,6 +106,7 @@ it stops that recipe.
     libmad            GPL-2.0-or-later (modified)
     lincity-ng        GPL-2.0-or-later; its data CC-BY-SA; libxml++ LGPL-2.1-or-later; libxml2, libxslt, fmt MIT
     lincity-x11       GPL-2.0-or-later
+    open-annihilation  GPL-3.0-only (modified); in it Lua, monocypher, dr_libs, stb_vorbis and zstd under MIT, BSD or public-domain terms, and the LZMA SDK's decoder, public domain (its doc/ATTRIBUTIONS.md and licenses/); SDL3 Zlib; FreeType; libpng; zlib; its fonts DejaVu's licence (DejaVu Sans) and OFL-1.1 (Barlow, Noto)
     openttd           GPL-2.0-only; OpenGFX GPL-2.0; OpenSFX CC-BY-SA-3.0 (sounds) and GPL-2.0-or-later OR CDDL-1.1; OpenMSX GPL-2.0
     scummvm           GPL-3.0-or-later (modified); parts LGPL-2.1-or-later (its MT-32 emulator among them), BSD, MIT, ISC, Apache-2.0, MPL-2.0, BSL-1.0, Lua's, TinyGL's, GLAD's and Catharon's licences, as its LICENSES/ has them; its fonts OFL-1.1; its soundfont GPL-3.0-or-later; libmad GPL-2.0-or-later; libFLAC BSD-3-Clause; libjpeg the IJG licence
     vanilla-conquer   GPL-3.0 with the additional terms under its section 7 (modified)
