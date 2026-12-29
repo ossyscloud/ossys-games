@@ -1,0 +1,132 @@
+Two options for Freeciv's Meson build, "metaserver" (libcurl: the announcing of a game on the Internet and the
+downloading of modpacks) and "fcdb" (SQLite: users' passwords), both on by default as in the release. OSSys's build
+turns both off: a game here is played on this computer. The release's build has neither library only when it is built
+by Emscripten, and that condition is what is replaced. GPL-2.0-or-later, as Freeciv.
+
+--- a/gen_headers/meson_freeciv_config.h.in
++++ b/gen_headers/meson_freeciv_config.h.in
+@@ -72,9 +72,7 @@
+ /* Metaserver URL */
+ #mesondefine FREECIV_META_URL
+ 
+-#ifndef __EMSCRIPTEN__
+-#define FREECIV_META_ENABLED
+-#endif /* __EMSCRIPTEN__ */
++#mesondefine FREECIV_META_ENABLED
+ 
+ /* Default modpack list URL */
+ #mesondefine MODPACK_LIST_URL
+--- a/meson.build
++++ b/meson.build
+@@ -675,8 +675,10 @@
+      '-sASYNCIFY_STACK_SIZE=8192',
+      language : [ 'c', 'cpp'])
+ else
+-  priv_conf_data.set('HAVE_FCDB', 1)
+-  priv_conf_data.set('HAVE_FCDB_SQLITE3', 1)
++  if get_option('fcdb')
++    priv_conf_data.set('HAVE_FCDB', 1)
++    priv_conf_data.set('HAVE_FCDB_SQLITE3', 1)
++  endif
+   zlib_dep = c_compiler.find_library('z', dirs: cross_lib_path)
+   if not c_compiler.has_header('zlib.h', args: header_arg)
+     error('Mandatory header zlib.h not found!')
+@@ -1018,16 +1020,26 @@
+   curl_dep = []
+   m_dep = []
+ else
+-  sqlite3_dep = c_compiler.find_library('sqlite3', dirs: cross_lib_path)
+-  sqlite3_src = [
+-    'dependencies/luasql/src/luasql.c',
+-    'dependencies/luasql/src/ls_sqlite3.c',
+-  ]
+-  curl_dep = c_compiler.find_library('curl', dirs: cross_lib_path)
++  if get_option('fcdb')
++    sqlite3_dep = c_compiler.find_library('sqlite3', dirs: cross_lib_path)
++    sqlite3_src = [
++      'dependencies/luasql/src/luasql.c',
++      'dependencies/luasql/src/ls_sqlite3.c',
++    ]
++  else
++    sqlite3_dep = []
++    sqlite3_src = []
++  endif
++  if get_option('metaserver')
++    curl_dep = c_compiler.find_library('curl', dirs: cross_lib_path)
++  else
++    curl_dep = []
++  endif
+   m_dep = c_compiler.find_library('m', dirs: cross_lib_path)
+ endif
+ 
+-if host_system != 'emscripten'
++if host_system != 'emscripten' and get_option('metaserver')
++  pub_conf_data.set('FREECIV_META_ENABLED', 1)
+   if c_compiler.compiles(net_incl + '''
+ #include <stddef.h>
+ #include <curl/curl.h>
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -109,6 +109,16 @@
+        value: '',
+        description: 'Localedir prefix to use instead of regular prefix')
+ 
++option('metaserver',
++       type: 'boolean',
++       value: true,
++       description: 'Metaserver and download support, which needs libcurl')
++
++option('fcdb',
++       type: 'boolean',
++       value: true,
++       description: 'Freeciv database (authentication) support, which needs SQLite')
++
+ option('python',
+        type: 'string',
+        value: 'python3',
+--- a/utility/netfile.c
++++ b/utility/netfile.c
+@@ -15,7 +15,7 @@
+ #include <fc_config.h>
+ #endif
+ 
+-#ifndef __EMSCRIPTEN__
++#ifdef FREECIV_META_ENABLED
+ 
+ #include <curl/curl.h>
+ 
+@@ -30,11 +30,11 @@
+ #include "rand.h"
+ #include "registry.h"
+ 
+-#endif /* __EMSCRIPTEN__ */
++#endif /* FREECIV_META_ENABLED */
+ 
+ #include "netfile.h"
+ 
+-#ifndef __EMSCRIPTEN__
++#ifdef FREECIV_META_ENABLED
+ 
+ struct netfile_post {
+ #ifdef HAVE_CURL_MIME_API
+@@ -319,17 +319,17 @@
+   return TRUE;
+ }
+ 
+-#endif /* __EMSCRIPTEN__ */
++#endif /* FREECIV_META_ENABLED */
+ 
+ /*******************************************************************//**
+   Free resources reserved by the netfile system
+ ***********************************************************************/
+ void netfile_free(void)
+ {
+-#ifndef __EMSCRIPTEN__
++#ifdef FREECIV_META_ENABLED
+   if (chandle != NULL) {
+     curl_easy_cleanup(chandle);
+     chandle = NULL;
+   }
+-#endif /* __EMSCRIPTEN__ */
++#endif /* FREECIV_META_ENABLED */
+ }

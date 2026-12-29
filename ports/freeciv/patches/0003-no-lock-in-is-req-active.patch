@@ -1,0 +1,29 @@
+is_req_active(), which the rules ask some millions of times in a computer player's turn, took a lock and looked the
+running thread up in a list each time, and then did nothing with what it found (the release's code uses it nowhere):
+a sixth of a late turn's time in OSSys. The lock and the search are left out. GPL-2.0-or-later, as Freeciv.
+
+--- a/common/requirements.c
++++ b/common/requirements.c
+@@ -5492,22 +5492,6 @@
+ {
+   const struct civ_map *nmap = &(wld.map);
+   enum fc_tristate eval;
+-  fc_thread_id self = fc_thread_self();
+-  struct thr_req_data *trdata = NULL;
+-
+-  fc_mutex_allocate(&trmutex);
+-  thr_req_data_list_iterate(trdatas, data) {
+-    if (fc_threads_equal(self, data->thr_id)) {
+-      trdata = data;
+-    }
+-  } thr_req_data_list_iterate_end;
+-
+-  if (trdata == NULL) {
+-    trdata = fc_malloc(sizeof(struct thr_req_data));
+-    trdata->thr_id = self;
+-    thr_req_data_list_append(trdatas, trdata);
+-  }
+-  fc_mutex_release(&trmutex);
+ 
+   eval = tri_req_present(nmap, context, other_player, req);
+ 

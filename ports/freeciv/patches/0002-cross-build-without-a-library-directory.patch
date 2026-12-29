@@ -1,0 +1,19 @@
+Freeciv's Meson build, when it is a cross build, looks for each library in the directory "cross_lib_path" of the cross
+file, which Meson tries by linking a shared library with it: ossys-cc makes none so. Without that property the
+libraries are now found as in a build for the same machine, by the linker's own search (-l), where the release asked
+Meson to look in a directory of no name and stopped. GPL-2.0-or-later, as Freeciv.
+
+--- a/meson.build
++++ b/meson.build
+@@ -247,7 +247,10 @@
+ if meson.is_cross_build()
+   cross_inc_str = meson.get_external_property('cross_inc_path', '')
+   cross_inc_path = [cross_inc_str]
+-  cross_lib_path = [meson.get_external_property('cross_lib_path', '')]
++  cross_lib_path = []
++  if meson.get_external_property('cross_lib_path', '') != ''
++    cross_lib_path = [meson.get_external_property('cross_lib_path')]
++  endif
+   crosser = meson.get_external_property('crosser', false)
+ else
+   cross_inc_str = ''

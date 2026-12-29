@@ -1,6 +1,7 @@
 // OpenTTD's music through FluidSynth (components/ossys-games/ports/openttd: its music driver "fluidsynth" playing OpenMSX),
 // run once on the whole stack in Node. Skipped if they are not built (pnpm ports). Moved from the base's
 // packages/personalities/test/media.test.ts with the split.
+// And Freeciv's server (ports/freeciv) with computer players alone: skipped if the recipe has not been run.
 // And libmad, ScummVM's MP3 decoder (ports/libmad), given streams that are not well formed, in a program of the
 // recipe's own, madcheck: skipped if the recipe has not been run.
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -88,6 +89,35 @@ describe.skipIf(!ready)("FFmpeg and FluidSynth", () => {
     // (The title screen makes no sound of its own: what is heard is the music.)
     expect(loudest(0)).toBeGreaterThan(0.02);
   }, 300_000);
+});
+
+// Freeciv's server, no client: three computer players on a map of 1,000 tiles play 12 turns, saving every fifth, and
+// the game ends by itself; then the server is started from the save of turn 10 and plays on to turn 15.
+const server = "apps/Games/!Freeciv/";
+describe.skipIf(!existsSync(new URL(`${server}bin/freeciv-server`, out)))("Freeciv's server", () => {
+  it("plays a game of computer players to its last turn, saves it, and goes on from the save", async () => {
+    const f: Record<string, URL> = {};
+    for (const name of ["bash", "sh"]) f[`bin/${name}`] = new URL(`bin/${name}`, out);
+    for (const name of ["cat", "ls", "tail"]) f[`bin/${name}`] = new URL("bin/coreutils", out);
+    for (const path of readdirSync(new URL(server, out), { recursive: true, encoding: "utf8" })) {
+      if (/^(bin|share)\//.test(path) && statSync(new URL(server + path, out)).isFile()) f[server + path] = new URL(server + path, out);
+    }
+    const m = await bootStack(f, {}, { mounts: "/=memfs /dev=devfs /proc=procfs" });
+    const script = await m.root.openAtAsync("tmp/play.sh", FsOpenFlags.write | FsOpenFlags.create | FsOpenFlags.truncate, 0o644);
+    if (!script.ok) throw new Error(script.error);
+    await script.value.writeAsync(new TextEncoder().encode(`export HOME=/tmp; cd /tmp
+serve() { '/${server}bin/freeciv-server' -p 5601 -A none -b 127.0.0.1 -e "$@" > log 2>&1; echo status=$?; [ -d "\${!#}" ] || tail -n 20 log; }
+printf 'set %s\\n' 'mapsize FULLSIZE' 'size 1' 'aifill 3' 'minplayers 0' 'mapseed 7' 'gameseed 7' 'endturn 12' 'saveturns 5' 'timeout -1' > new.serv
+printf 'start\\n' >> new.serv; printf 'set endturn 15\\nstart\\n' > on.serv
+serve -r new.serv -s first; ls first
+serve -f first/freeciv-T0010-*.sav.xz -r on.serv -s second; ls second
+`));
+    await script.value.dropAsync();
+    const shown = await m.run("/bin/bash /tmp/play.sh", 60_000);
+    expect(shown.match(/status=0/g), shown).toHaveLength(2);
+    // (A game's last save is made as it ends, in the turn after the last.)
+    for (const save of ["T0005-Y-\\d+-auto", "T0010-Y-\\d+-auto", "T0013-Y-\\d+-final", "T0015-Y-\\d+-auto", "T0016-Y-\\d+-final"]) expect(shown).toMatch(new RegExp(`freeciv-${save}\\.sav\\.xz`));
+  }, 90_000);
 });
 
 // libmad as it is built here (the release of 2004 with Debian's two fixes, ports/libmad/patches), given MP3 streams

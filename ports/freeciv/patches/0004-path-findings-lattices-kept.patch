@@ -1,0 +1,126 @@
+Path finding's lattices (a node for each tile of the map) are kept, up to 32, and used again, rather than given back
+to the C library, which for so large a piece asks the system for new memory each time and gives it back: a third of
+a late turn's time on a large map in OSSys. GPL-2.0-or-later, as Freeciv.
+
+--- a/common/aicore/path_finding.c
++++ b/common/aicore/path_finding.c
+@@ -44,6 +44,65 @@
+ #define PF_DEBUG
+ #endif
+ 
++/* Lattices kept to be used again. A computer player's turn makes a map for
++ * each unit it is wary of, thousands in a turn, and on a large map the C
++ * library asks the system for each lattice's memory and gives it back. */
++#define PF_LATTICES_KEPT 32
++static _Thread_local struct {
++  void *mem;
++  size_t size;
++} pf_lattices[PF_LATTICES_KEPT];
++
++/************************************************************************//**
++  Returns a lattice of nodes of 'node_size' bytes for the whole map, all zero.
++****************************************************************************/
++static void *pf_lattice_new(size_t node_size)
++{
++  size_t size = MAP_INDEX_SIZE * node_size;
++  int i;
++
++  for (i = 0; i < PF_LATTICES_KEPT; i++) {
++    if (pf_lattices[i].mem != NULL && pf_lattices[i].size == size) {
++      void *mem = pf_lattices[i].mem;
++
++      pf_lattices[i].mem = NULL;
++      memset(mem, 0, size);
++
++      return mem;
++    }
++  }
++
++  return fc_calloc(MAP_INDEX_SIZE, node_size);
++}
++
++/************************************************************************//**
++  Takes back a lattice pf_lattice_new() made. One of another size (of a map
++  there was before) makes room for it.
++****************************************************************************/
++static void pf_lattice_free(void *mem, size_t node_size)
++{
++  size_t size = MAP_INDEX_SIZE * node_size;
++  int i, place = -1;
++
++  for (i = 0; i < PF_LATTICES_KEPT; i++) {
++    if (pf_lattices[i].mem == NULL) {
++      place = i;
++      break;
++    } else if (pf_lattices[i].size != size) {
++      place = i;
++    }
++  }
++
++  if (place < 0) {
++    free(mem);
++    return;
++  }
++
++  free(pf_lattices[place].mem);
++  pf_lattices[place].mem = mem;
++  pf_lattices[place].size = size;
++}
++
+ /* ======================== Internal structures ========================== */
+ 
+ #ifdef PF_DEBUG
+@@ -846,7 +905,7 @@
+ {
+   struct pf_normal_map *pfnm = PF_NORMAL_MAP(pfm);
+ 
+-  free(pfnm->lattice);
++  pf_lattice_free(pfnm->lattice, sizeof(struct pf_normal_node));
+   map_index_pq_destroy(pfnm->queue);
+   free(pfnm);
+ }
+@@ -870,7 +929,7 @@
+ #endif /* PF_DEBUG */
+ 
+   /* Allocate the map. */
+-  pfnm->lattice = fc_calloc(MAP_INDEX_SIZE, sizeof(struct pf_normal_node));
++  pfnm->lattice = pf_lattice_new(sizeof(struct pf_normal_node));
+   pfnm->queue = map_index_pq_new(INITIAL_QUEUE_SIZE);
+ 
+   if (NULL == parameter->get_costs) {
+@@ -1859,7 +1918,7 @@
+       free(node->danger_segment);
+     }
+   }
+-  free(pfdm->lattice);
++  pf_lattice_free(pfdm->lattice, sizeof(struct pf_danger_node));
+   map_index_pq_destroy(pfdm->queue);
+   map_index_pq_destroy(pfdm->danger_queue);
+   free(pfdm);
+@@ -1884,7 +1943,7 @@
+ #endif /* PF_DEBUG */
+ 
+   /* Allocate the map. */
+-  pfdm->lattice = fc_calloc(MAP_INDEX_SIZE, sizeof(struct pf_danger_node));
++  pfdm->lattice = pf_lattice_new(sizeof(struct pf_danger_node));
+   pfdm->queue = map_index_pq_new(INITIAL_QUEUE_SIZE);
+   pfdm->danger_queue = map_index_pq_new(INITIAL_QUEUE_SIZE);
+ 
+@@ -3093,7 +3152,7 @@
+     pf_fuel_pos_unref(node->pos);
+     pf_fuel_pos_unref(node->segment);
+   }
+-  free(pffm->lattice);
++  pf_lattice_free(pffm->lattice, sizeof(struct pf_fuel_node));
+   map_index_pq_destroy(pffm->queue);
+   map_index_pq_destroy(pffm->waited_queue);
+   free(pffm);
+@@ -3118,7 +3177,7 @@
+ #endif /* PF_DEBUG */
+ 
+   /* Allocate the map. */
+-  pffm->lattice = fc_calloc(MAP_INDEX_SIZE, sizeof(struct pf_fuel_node));
++  pffm->lattice = pf_lattice_new(sizeof(struct pf_fuel_node));
+   pffm->queue = map_index_pq_new(INITIAL_QUEUE_SIZE);
+   pffm->waited_queue = map_index_pq_new(INITIAL_QUEUE_SIZE);
+ 
