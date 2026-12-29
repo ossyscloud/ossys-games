@@ -352,7 +352,7 @@ test("Widelands shows its error box for a missing scenario and exits cleanly", a
   await expect(win).toBeVisible({ timeout: 120_000 });
   const told = async () => {
     // (Widelands' window covers the terminal's title bar: it goes behind first.)
-    if (await win.isVisible()) await win.getByRole("button", { name: "Send to back" }).click();
+    if (await win.isVisible()) await win.getByRole("button", { name: "Send to back" }).click({ timeout: 5000 }).catch(() => {}); // (it may close meanwhile)
     await term.locator(".titlebar .title").click();
     return sh(page, term, "logread -e Widelands | grep -c 'FATAL EXCEPTION'; cat /tmp/wl.st 2>/dev/null");
   };
