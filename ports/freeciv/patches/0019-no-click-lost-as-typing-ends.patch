@@ -1,0 +1,19 @@
+The SDL 2 client takes typing, the dragging of a window and scroll bars each in an event loop inside the main one. The
+event that ended such a loop did not stop it from taking the events already waiting behind it, and those were lost. So
+while the client was busy (reading the rules after /rulesetdir, on a loaded machine) a click that ended the typing and
+one on Start came together, and the one on Start was lost: the page before a game stayed, with both programs waiting
+for the user. Now the loop ends at once, and what waits goes to the loop around it. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/gui-sdl2/gui_main.c
++++ b/client/gui-sdl2/gui_main.c
+@@ -704,7 +704,9 @@
+ 
+     /* ========================================= */
+ 
+-    while (SDL_PollEvent(&main_data.event) == 1) {
++    /* Once an event has ended this loop, those after it are for the loop
++     * around it. */
++    while (ID == ID_ERROR && SDL_PollEvent(&main_data.event) == 1) {
+ 
+       if (main_data.event.type == user_event_type) {
+         switch (main_data.event.user.code) {

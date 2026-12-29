@@ -1,0 +1,41 @@
+The SDL 2 theme's credits, for the icons that theme-icons.py (beside these patches) draws in place of those from
+Ubuntu's Human theme, which are under a licence that cannot be combined with the GPL. GPL-2.0-or-later, as Freeciv.
+
+--- a/data/themes/gui-sdl2/human/icons.tspec
++++ b/data/themes/gui-sdl2/human/icons.tspec
+@@ -7,8 +7,7 @@
+ 
+ artists = "
+     Hogne Håskjold <haskjold@gmail.com>
+-    Light bulb and sign from Ubuntu Human theme
+-    Skull from Battle for Wesnoth
++    Light bulb and sign: OSSys (GPL-2.0-or-later)
+ "
+ 
+ [file]
+--- a/data/themes/gui-sdl2/human/theme_buttons.tspec
++++ b/data/themes/gui-sdl2/human/theme_buttons.tspec
+@@ -11,9 +11,9 @@
+     Rafal Bursig <bursig@poczta.fm>
+     Christian Prochaska <cp.ml.freeciv.dev@googlemail.com>
+     Hogne Håskjold <haskjold@gmail.com>
+-    Icons from Ubuntu Human Theme: next arrow, back arrow, left arrow, right arrow,
+-    up arrow, down arrow, new turn gear, CMA monitor
+-    lock icon and floppy disk (modified by Hogne Håskjold) from gnome-icon-theme
++    Next arrow, back arrow, left arrow, right arrow, disks with up and down arrows,
++    new turn gear, CMA monitor: OSSys (GPL-2.0-or-later)
++    lock icon from gnome-icon-theme
+     (http://ftp.gnome.org/pub/GNOME/sources/gnome-icon-theme/)
+ "
+ 
+--- a/data/themes/gui-sdl2/human/theme_scrolls.tspec
++++ b/data/themes/gui-sdl2/human/theme_scrolls.tspec
+@@ -7,7 +7,7 @@
+ [info]
+ 
+ artists = "
+-  Hogne Håskjold <haskjold@gmail.com>
++  OSSys (GPL-2.0-or-later)
+ "
+ 
+ [file]

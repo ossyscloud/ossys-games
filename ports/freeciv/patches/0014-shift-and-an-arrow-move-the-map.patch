@@ -1,0 +1,19 @@
+In the SDL 2 client Shift with an arrow (or a number of the keypad, Home, End, Page Up or Page Down) moves the map a
+step that way, as those keys alone move the unit. The release moves the map only by the mouse. GPL-2.0-or-later, as
+Freeciv.
+
+--- a/client/gui-sdl2/mapctrl.c
++++ b/client/gui-sdl2/mapctrl.c
+@@ -2670,7 +2675,11 @@
+     }
+ 
+     if (movedir != DIR8_MAGIC_MAX) {
+-      if (!is_unit_move_blocked) {
++      if (LSHIFT || RSHIFT) {
++        /* The map, not the unit. */
++        scroll_mapview(movedir);
++        flush_dirty();
++      } else if (!is_unit_move_blocked) {
+         key_unit_move(movedir);
+       }
+       return FALSE;

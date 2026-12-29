@@ -1,0 +1,54 @@
+The SDL 2 client's window is called "Freeciv", and opens no larger than the desktop has room for: the size kept from
+the last time may be from a larger browser window, and a window larger than its room opens with its edges out of reach.
+The size kept is not changed by that. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/gui-sdl2/graphics.c
++++ b/client/gui-sdl2/graphics.c
+@@ -634,7 +634,7 @@
+ **************************************************************************/
+ bool set_video_mode(unsigned width, unsigned height, unsigned flags_in)
+ {
+-  main_data.screen = SDL_CreateWindow(_("SDL2 Client for Freeciv"),
++  main_data.screen = SDL_CreateWindow("Freeciv",
+                                       SDL_WINDOWPOS_UNDEFINED,
+                                       SDL_WINDOWPOS_UNDEFINED,
+                                       width, height,
+--- a/client/gui-sdl2/gui_main.c
++++ b/client/gui-sdl2/gui_main.c
+@@ -1107,12 +1107,13 @@
+   Uint32 flags = 0;
+ 
+   if (parse_options(argc, argv)) {
++    SDL_Rect room;
++    int width, height;
++
+     if (!gui_options.gui_sdl2_migrated_from_sdl) {
+       migrate_options_from_sdl();
+     }
+     if (!GUI_SDL_OPTION(default_screen_size_set)) {
+-      SDL_Rect room;
+-
+       /* As large as is comfortable to play in, with the desktop around it. */
+       if (SDL_GetDisplayUsableBounds(0, &room) == 0) {
+         GUI_SDL_OPTION(screen)
+@@ -1134,9 +1135,17 @@
+     }
+ 
+     log_normal(_("Using Video Output: %s"), SDL_GetCurrentVideoDriver());
+-    if (!set_video_mode(GUI_SDL_OPTION(screen.width),
+-                        GUI_SDL_OPTION(screen.height),
+-                        flags)) {
++
++    /* The size of last time, or what there is room for now, with the
++     * window's title bar and edges. */
++    width = GUI_SDL_OPTION(screen.width);
++    height = GUI_SDL_OPTION(screen.height);
++    if (SDL_GetDisplayUsableBounds(0, &room) == 0) {
++      width = MAX(640, MIN(width, room.w - 24));
++      height = MAX(480, MIN(height, room.h - 50));
++    }
++
++    if (!set_video_mode(width, height, flags)) {
+       return EXIT_FAILURE;
+     }
+ 

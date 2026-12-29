@@ -1,0 +1,31 @@
+The client waited for every sound still playing before it ended, with its window still open: closed in the first
+seconds of a game it stayed for the rest of the opening fanfare, some nine seconds. Now its sounds and its music stop
+at once as it is left, by whichever way. Nothing changes while it is played. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/audio.c
++++ b/client/audio.c
+@@ -665,7 +665,7 @@
+   }
+ 
+   if (plugins[selected_plugin].initialized) {
+-    plugins[selected_plugin].wait();
++    /* Without waiting for the sounds that are playing. */
+     plugins[selected_plugin].shutdown(&(plugins[selected_plugin]));
+   }
+ 
+--- a/client/audio_sdl.c
++++ b/client/audio_sdl.c
+@@ -384,8 +384,13 @@
+ 
+   self->initialized = FALSE;
+ 
++#ifdef AUDIO_SDL3
+   sdl_audio_stop();
+   sdl_audio_wait();
++#else  /* AUDIO_SDL3 */
++  /* At once: the music is halted below. */
++  Mix_HaltChannel(-1);
++#endif /* AUDIO_SDL3 */
+ 
+   /* Remove all buffers */
+   for (i = 0; i < MIX_CHANNELS; i++) {

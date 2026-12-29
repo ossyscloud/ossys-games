@@ -1,0 +1,37 @@
+Three rulesets (civ2civ3, alien, multiplayer) ask for a map of hexagons. The client changes that to what its tileset
+draws when it starts a server, but not when the ruleset is changed afterwards; OSSys has a tileset of squares alone
+(amplio2), so they ask for squares seen at an angle, as the other rulesets do. GPL-2.0-or-later, as Freeciv.
+
+--- a/data/civ2civ3/game.ruleset
++++ b/data/civ2civ3/game.ruleset
+@@ -801,7 +801,7 @@
+     { "name", "value"
+       "aifill", 7
+       "generator", "FRACTAL"
+-      "topology", "ISO|HEX"
++      "topology", "ISO"
+       "wrap", "WRAPX|WRAPY"
+       "mapsize", "PLAYER"
+       "tilesperplayer", 100
+--- a/data/alien/game.ruleset
++++ b/data/alien/game.ruleset
+@@ -702,7 +702,7 @@
+ ; freeciv game settings for the alien ruleset
+ set =
+    { "name", "value", "lock"
+-     "topology",       "ISO|HEX",               FALSE
++     "topology",       "ISO",                   FALSE
+      "wrap",           "WRAPX|WRAPY",           FALSE
+      "mapsize",        "PLAYER",                FALSE
+      "tilesperplayer", 300,                     FALSE
+--- a/data/multiplayer/game.ruleset
++++ b/data/multiplayer/game.ruleset
+@@ -747,7 +747,7 @@
+     { "name", "value", "lock"
+       "minplayers", 2, FALSE
+       "generator", "ISLAND", FALSE
+-      "topology", "HEX|ISO", FALSE
++      "topology", "ISO", FALSE
+       "wrap", "WRAPX|WRAPY", FALSE
+       "startpos", "SINGLE", FALSE
+       "tinyisles", FALSE, FALSE

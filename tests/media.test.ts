@@ -91,14 +91,15 @@ describe.skipIf(!ready)("FFmpeg and FluidSynth", () => {
   }, 300_000);
 });
 
-// Freeciv's server, no client: three computer players on a map of 1,000 tiles play 12 turns, saving every fifth, and
-// the game ends by itself; then the server is started from the save of turn 10 and plays on to turn 15.
+// Freeciv's server, no client: three computer players on a map of 1,000 tiles play 12 turns, saving every second, and
+// the game ends by itself; then the server is started from the save of turn 10 and plays on to turn 16. Of the saves a game
+// makes by itself the three newest are kept; one asked for, or another game's, stays (patches/0015).
 const server = "apps/Games/!Freeciv/";
 describe.skipIf(!existsSync(new URL(`${server}bin/freeciv-server`, out)))("Freeciv's server", () => {
   it("plays a game of computer players to its last turn, saves it, and goes on from the save", async () => {
     const f: Record<string, URL> = {};
     for (const name of ["bash", "sh"]) f[`bin/${name}`] = new URL(`bin/${name}`, out);
-    for (const name of ["cat", "ls", "tail"]) f[`bin/${name}`] = new URL("bin/coreutils", out);
+    for (const name of ["cat", "ls", "mkdir", "tail"]) f[`bin/${name}`] = new URL("bin/coreutils", out);
     for (const path of readdirSync(new URL(server, out), { recursive: true, encoding: "utf8" })) {
       if (/^(bin|share)\//.test(path) && statSync(new URL(server + path, out)).isFile()) f[server + path] = new URL(server + path, out);
     }
@@ -107,16 +108,22 @@ describe.skipIf(!existsSync(new URL(`${server}bin/freeciv-server`, out)))("Freec
     if (!script.ok) throw new Error(script.error);
     await script.value.writeAsync(new TextEncoder().encode(`export HOME=/tmp; cd /tmp
 serve() { '/${server}bin/freeciv-server' -p 5601 -A none -b 127.0.0.1 -e "$@" > log 2>&1; echo status=$?; [ -d "\${!#}" ] || tail -n 20 log; }
-printf 'set %s\\n' 'mapsize FULLSIZE' 'size 1' 'aifill 3' 'minplayers 0' 'mapseed 7' 'gameseed 7' 'endturn 12' 'saveturns 5' 'timeout -1' > new.serv
-printf 'start\\n' >> new.serv; printf 'set endturn 15\\nstart\\n' > on.serv
+printf 'set %s\\n' 'mapsize FULLSIZE' 'size 1' 'aifill 3' 'minplayers 0' 'mapseed 7' 'gameseed 7' 'endturn 12' 'saveturns 2' 'timeout -1' > new.serv
+printf 'start\\n' >> new.serv; printf 'set endturn 16\\nstart\\n' > on.serv
 serve -r new.serv -s first; ls first
-serve -f first/freeciv-T0010-*.sav.xz -r on.serv -s second; ls second
+save=(first/freeciv-*-T0010-*.sav.xz); name=\${save#first/}; name=\${name%-T0010-*}
+mkdir second; for old in $name-T0002-Y-1-auto $name-T0002-Y-1-manual freeciv-1-T0002-Y-1-auto; do : > second/$old.sav.xz; done
+serve -f "$save" -r on.serv -s second; ls second
 `));
     await script.value.dropAsync();
     const shown = await m.run("/bin/bash /tmp/play.sh", 60_000);
     expect(shown.match(/status=0/g), shown).toHaveLength(2);
     // (A game's last save is made as it ends, in the turn after the last.)
-    for (const save of ["T0005-Y-\\d+-auto", "T0010-Y-\\d+-auto", "T0013-Y-\\d+-final", "T0015-Y-\\d+-auto", "T0016-Y-\\d+-final"]) expect(shown).toMatch(new RegExp(`freeciv-${save}\\.sav\\.xz`));
+    const saves = [...shown.matchAll(/^freeciv-(\d{4}-\d\d-\d\d-\d{4}|1)-(T\d{4})-Y-?\d+-([a-z]+)\.sav\.xz$/gm)].map(([, name, turn, why]) => `${name === "1" ? "another's " : ""}${turn} ${why}`);
+    expect(saves, shown).toEqual([
+      "T0008 auto", "T0010 auto", "T0012 auto", "T0013 final",
+      "another's T0002 auto", "T0002 manual", "T0012 auto", "T0014 auto", "T0016 auto", "T0017 final",
+    ]);
   }, 90_000);
 });
 

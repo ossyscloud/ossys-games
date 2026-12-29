@@ -1,0 +1,147 @@
+A game saved itself every turn and nothing removed those saves, and the names of two games' saves were the same, so one
+game's could replace the other's. Now it saves itself every fifth turn (the setting saveturns) and when it is left by
+the client's Leave Game or Quit, or by closing the window; it keeps the three newest saves it made by itself (auto,
+quitidle and interrupted); and a new game's saves have the time it began in their names (the setting savename, unless
+changed), by which one game's are told from another's. A save the user asked for is never removed, nor another game's,
+nor the last save of a finished game. Freeciv has no setting for how many to keep. GPL-2.0-or-later, as Freeciv.
+
+--- a/common/game.h
++++ b/common/game.h
+@@ -677,7 +677,7 @@
+ #endif /* FREECIV_WEB */
+ 
+ #define GAME_DEFAULT_SAVE_NAME       "freeciv"
+-#define GAME_DEFAULT_SAVETURNS       1
++#define GAME_DEFAULT_SAVETURNS       5
+ #define GAME_MIN_SAVETURNS           1
+ #define GAME_MAX_SAVETURNS           200
+ #define GAME_DEFAULT_SAVEFREQUENCY   15
+--- a/server/srv_main.c
++++ b/server/srv_main.c
+@@ -59,6 +59,8 @@
+ #include "rand.h"
+ #include "randseed.h"
+ #include "registry.h"
++#include "shared.h"
++#include "string_vector.h"
+ #include "support.h"
+ #include "timing.h"
+ 
+@@ -1791,6 +1793,75 @@
+   send_year_to_clients();
+ }
+ 
++/* How many of the saves a game made by itself are kept. */
++#define AUTOSAVES_KEPT 3
++
++/**********************************************************************//**
++  If this (less its suffix) is the name of a save that this game made by
++  itself while it was being played, the save's turn; otherwise -1, as for
++  one the user asked for (those are "manual" or have the user's name) and
++  for the last save of a finished game.
++**************************************************************************/
++static int own_autosave_turn(const char *name)
++{
++  size_t len = strlen(game.server.save_name);
++  char reason[16];
++  int turn, year, end = 0;
++
++  if (0 == strncmp(name, game.server.save_name, len)
++      && 3 == sscanf(name + len, "-T%d-Y%d-%15[a-z]%n",
++                     &turn, &year, reason, &end)
++      && name[len + end] == '\0'
++      && (0 == strcmp(reason, "auto") || 0 == strcmp(reason, "quitidle")
++          || 0 == strcmp(reason, "interrupted"))) {
++    return turn;
++  }
++
++  return -1;
++}
++
++/**********************************************************************//**
++  Before a save this game makes by itself: removes its oldest such saves,
++  so that AUTOSAVES_KEPT are there with the new one, called filename.
++**************************************************************************/
++static void thin_autosaves(const char *filename)
++{
++  struct strvec *dirs;
++  struct fileinfo_list *files;
++
++  if (srvarg.saves_pathname[0] == '\0' || own_autosave_turn(filename) < 0) {
++    return;
++  }
++
++  dirs = strvec_new();
++  strvec_append(dirs, srvarg.saves_pathname);
++  files = fileinfolist_infix(dirs, ".sav", FALSE);
++  fileinfo_list_iterate(files, pfile) {
++    int turn = own_autosave_turn(pfile->name);
++    int newer = 1; /* The one about to be made. */
++
++    if (turn < 0 || 0 == strcmp(pfile->name, filename)) {
++      continue;
++    }
++    /* By the time they were made, since a game may go on from an earlier
++     * turn; of one second's, by the turn. */
++    fileinfo_list_iterate(files, other) {
++      int other_turn = own_autosave_turn(other->name);
++
++      if (other_turn >= 0 && 0 != strcmp(other->name, filename)
++          && (other->mtime > pfile->mtime
++              || (other->mtime == pfile->mtime && other_turn > turn))) {
++        newer++;
++      }
++    } fileinfo_list_iterate_end;
++    if (newer >= AUTOSAVES_KEPT) {
++      fc_remove(pfile->fullname);
++    }
++  } fileinfo_list_iterate_end;
++  fileinfo_list_destroy(files);
++  strvec_destroy(dirs);
++}
++
+ /**********************************************************************//**
+   Save game with autosave filename
+ **************************************************************************/
+@@ -1829,6 +1900,7 @@
+   } else {
+     fc_snprintf(filename, sizeof(filename), "%s-timer", game.server.save_name);
+   }
++  thin_autosaves(filename);
+   save_game(filename, save_reason, FALSE);
+ }
+ 
+@@ -1842,6 +1914,21 @@
+     return;
+   }
+ 
++  if (game.info.is_new_game
++      && 0 == strcmp(game.server.save_name, GAME_DEFAULT_SAVE_NAME)) {
++    /* Each game's saves have a name of their own, the time it began. It is
++     * a setting, so it goes on when the game is loaded. */
++    time_t now = time(NULL);
++    struct setting *pset = setting_by_name("savename");
++    char name[MAX_LEN_NAME], reject_msg[256];
++
++    strftime(name, sizeof(name),
++             GAME_DEFAULT_SAVE_NAME "-%Y-%m-%d-%H%M", localtime(&now));
++    if (setting_str_set(pset, name, NULL, reject_msg, sizeof(reject_msg))) {
++      setting_changed(pset);
++    }
++  }
++
+   /* Remove ALLOW_CTRL from whoever has it (gotten from 'first'). */
+   conn_list_iterate(game.est_connections, pconn) {
+     if (pconn->access_level == ALLOW_CTRL) {
+--- a/server/stdinhand.c
++++ b/server/stdinhand.c
+@@ -4432,6 +4432,9 @@
+ {
+   if (!check) {
+     cmd_reply(CMD_QUIT, caller, C_OK, _("Goodbye."));
++    if (S_S_RUNNING == server_state()) {
++      save_game_auto("Quit", AS_QUITIDLE);
++    }
+     server_quit();
+   }
+ 

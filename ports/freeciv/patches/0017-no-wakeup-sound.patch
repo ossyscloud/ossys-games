@@ -1,0 +1,19 @@
+stdsounds/wakeup.ogg is not in OSSys's package: its author's own word for its being in the public domain could not be
+found, and only the Qt client plays it. GPL-2.0-or-later, as Freeciv.
+
+--- a/data/stdsounds.soundspec
++++ b/data/stdsounds.soundspec
+@@ -8,7 +8,6 @@
+  OpenQuartz - Ali Jackson (alister667@hotmail.com) [ali]\
+  OpenQuartz - Frank Condello (pox@planetquake.com) [pox]\
+  Warzone - Eidos Entertainment (GPL release) [warzone]\
+- Eskapada - eskapada@o2.pl (Public Domain) [jt]\
+  Spring Spring - https://opengameart.org/users/spring-spring [spring]\
+  Trex0n - https://opengameart.org/users/trex0n [trex0n]\
+  StumpyStrust - https://opengameart.org/users/stumpystrust [stumpy]\
+@@ -357,4 +356,4 @@
+ e_enter_game = "stdsounds/fanfare.ogg" ; [spring]
+ ;e_client_quit = ""
+ ;e_leave_game = ""
+-e_player_wake = "stdsounds/wakeup.ogg" ; [jt]
++;e_player_wake = ""

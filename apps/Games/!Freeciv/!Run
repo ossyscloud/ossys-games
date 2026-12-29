@@ -1,7 +1,7 @@
 #!/bin/sh
 # Freeciv 3.2.7, the turn-based game of empires (components/ossys-games/ports/freeciv; GPL-2.0-or-later, its licence
 # and a note of its source in doc/ beside this file), in its SDL 2 client. For a game on this computer the client starts
-# bin/freeciv-server beside it, and ends it with the game. Settings and saved games are kept under $HOME/.freeciv; what
-# the client says goes to the system log under "Freeciv" (`logread -e Freeciv`). Of the plain form: whoever runs it
-# starts the program itself.
+# bin/freeciv-server beside it, and ends it with the game. Settings and saved games are kept in
+# $HOME/.local/share/freeciv; what the client says goes to the system log under "Freeciv" (`logread -e Freeciv`). Of
+# the plain form: whoever runs it starts the program itself.
 OSSYS_LOG_TO=syslog:Freeciv exec "$APP/bin/freeciv-sdl2" "$@"

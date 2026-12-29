@@ -1,0 +1,37 @@
+After Leave Game the line with the nation, the year and the gold stayed at the top of the main page, with the options
+button and the two climate icons: they are drawn straight on the client's lowest layer, which is now cleared. And with
+FREECIV_NO_LAN_SCAN the page does not offer "Join LAN Server", which looks for servers by multicast: OSSys's sockets
+have none, and it only said that the network is unreachable. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/gui-sdl2/pages.c
++++ b/client/gui-sdl2/pages.c
+@@ -254,6 +254,7 @@
+   count++;
+ #endif /* FREECIV_META_ENABLED */
+ 
++#ifndef FREECIV_NO_LAN_SCAN
+   /* Join LAN Server */
+   pwidget = create_iconlabel_from_chars_fonto(NULL, pwindow->dst,
+                                               _("Join LAN Server"),
+@@ -269,6 +270,7 @@
+   area.w = MAX(area.w, pwidget->size.w);
+   h = MAX(h, pwidget->size.h);
+   count++;
++#endif /* FREECIV_NO_LAN_SCAN */
+ 
+   /* Options */
+   pwidget = create_iconlabel_from_chars_fonto(NULL, pwindow->dst,
+--- a/client/gui-sdl2/mapctrl.c
++++ b/client/gui-sdl2/mapctrl.c
+@@ -2035,6 +2035,11 @@
+   popdown_minimap_window();
+   popdown_unitinfo_window();
+   sdl2_client_flags &= ~CF_MAP_UNIT_W_CREATED;
++
++  /* What was drawn straight on this layer: the line at the top, and the
++   * widgets that went above. */
++  clear_surface(main_data.gui->surface, NULL);
++  dirty_all();
+ }
+ 
+ /**********************************************************************//**
