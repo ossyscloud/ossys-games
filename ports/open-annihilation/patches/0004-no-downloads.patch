@@ -1,0 +1,22 @@
+No request over HTTP. A plain start fetched a list of maps and mods from the project's server, unasked and unencrypted
+(this build has no TLS). Every request the game makes passes this one function: the lists, updates, pictures, replays.
+What the player's machine tells others is the player's to choose, and a map or a mod is a file put in a folder.
+
+GPL-3.0-only, as Open Annihilation.
+
+--- a/src/netgame/http/src/client.cpp
++++ b/src/netgame/http/src/client.cpp
+@@ -1080,6 +1080,13 @@
+ 
+ Response Client::fetch(const Request& request, BodySink& sink) {
+     state_->reap();
++#if defined(__ossys__)
++    // Every HTTP request of the game passes here. This build makes none.
++    Response refused;
++    refused.failure = Failure::cannot_connect;
++    refused.detail = "downloads are left out of this build";
++    return refused;
++#endif
+     // Rewrite https to http only before any connection, and only when TLS is
+     // off. A failed handshake or a rejected certificate is never tried again
+     // as HTTP.

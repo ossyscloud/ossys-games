@@ -1,0 +1,17 @@
+OSSys's SDL video driver shows a window's framebuffer through shared memory, so the Software renderer draws to that and
+not through a texture. The game lists the drivers it knows to have one.
+
+GPL-3.0-only, as Open Annihilation.
+
+--- a/src/platform/render-probe/src/names.cpp
++++ b/src/platform/render-probe/src/names.cpp
+@@ -84,7 +84,8 @@
+ 
+ /// SDL's names, in lower case, of the video drivers whose windows have a
+ /// framebuffer of their own.
+-constexpr std::array<std::string_view, 4> window_framebuffer_video_drivers{
++constexpr std::array<std::string_view, 5> window_framebuffer_video_drivers{
++    "ossys",
+     "windows",
+     "x11",
+     "dummy",

@@ -1,0 +1,10 @@
+# The project's own battle (battle.stage, about 550 units on the map Lava Highground), seen from above and near its
+# middle for 20 seconds, for bench.sh.
+label battle
+stage battle.stage
+players 2
+warmup_ticks 600
+measure_seconds 20
+centre_x 1980
+centre_z 2080
+zoom 1

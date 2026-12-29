@@ -1,0 +1,18 @@
+OSSys tells every program a nominal 1 GiB of memory, whatever the machine has. The game wants 1.75 GiB before it tries
+any renderer but Software.
+
+GPL-3.0-only, as Open Annihilation.
+
+--- a/src/app/render_host.cpp
++++ b/src/app/render_host.cpp
+@@ -714,6 +714,10 @@
+ ///
+ /// @return bytes; 0 when the system does not say
+ uint64_t physical_memory() noexcept {
++#if defined(__ossys__)
++    // OSSys tells a program a nominal 1 GiB, whatever the machine has.
++    return 2 * render_policy::gibibyte;
++#endif
+     oa::platform::SystemMemorySample sample{};
+     if (oa::platform::sample_system_memory(&sample) && sample.physical != 0)
+         return sample.physical;

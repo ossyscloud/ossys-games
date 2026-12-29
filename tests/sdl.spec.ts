@@ -1,6 +1,9 @@
-// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Freeciv, Doom, Widelands, Quake II, VanillaTD, VanillaRA and ScummVM from /apps/Games.
+// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Freeciv, Doom, Widelands, Quake II, VanillaTD, VanillaRA, Open Annihilation and ScummVM from /apps/Games.
 // Moved from the base's tests/e2e/sdl.spec.ts with the split.
-import { existsSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { boot, item, openTerminal, sh, viewer } from "@ossys/test-kit/e2e";
 
@@ -330,6 +333,59 @@ for (const game of ["TD", "RA"]) {
     }), { timeout: 120_000 }).toBeGreaterThan(50);
   });
 }
+
+// Open Annihilation (components/ossys-games/ports/open-annihilation; SDL 3): without the player's data it says what to copy where.
+// With it (a small game of our own, which open-annihilation/made.py makes: no part of any other) it opens its window on the main
+// menu, and Exit ends it, with nothing left running. Then a staged battle of 50 units, by the script that measures one: in the
+// middle of it both sides are drawn, and it ends by itself with its figures.
+test("Open Annihilation says what data it needs, and plays a game of our own", async ({ page }) => {
+  test.setTimeout(300_000);
+  const data = mkdtempSync(`${tmpdir()}/open-annihilation-`);
+  try {
+    execFileSync("python3", ["-I", fileURLToPath(new URL("open-annihilation/made.py", import.meta.url)), data]);
+    await boot(page);
+    await page.locator('#iconbar .icon[data-icon-name="Apps"]').click();
+    await item(viewer(page, "/apps"), "Games").dblclick();
+    const games = viewer(page, "/apps/Games");
+    await item(games, "!OpenAnnihilation").dblclick();
+    await expect(page.locator('.window[data-kind="terminal"] .window-text')).toContainText("OpenAnnihilation needs the game data", { timeout: 60_000 });
+    await page.locator('.window[data-kind="terminal"] .close').click();
+    let term = await openTerminal(page);
+    await sh(page, term, "mkdir -p ~/OpenAnnihilation && filer open ~/OpenAnnihilation");
+    const dir = viewer(page, "/home/OpenAnnihilation");
+    const chooser = page.waitForEvent("filechooser");
+    await dir.locator(".content").click({ button: "right" });
+    await page.locator('.menu > .entry[data-text="Upload"]').hover();
+    await page.locator('.menu .entry[data-text="Files..."]').click();
+    await (await chooser).setFiles(["totala1.hpi", "made.stage", "made.bench"].map((f) => `${data}/${f}`));
+    for (const f of ["totala1.hpi", "made.stage", "made.bench"]) await expect(item(dir, f)).toBeVisible({ timeout: 60_000 });
+    await dir.locator(".close").click();
+    await term.locator(".close").click();
+    await item(games, "!OpenAnnihilation").dblclick();
+    const win = page.locator('.window[data-kind="canvas"]').filter({ has: page.locator('.title:text-is("Open Annihilation")') });
+    await expect(win).toBeVisible({ timeout: 120_000 });
+    const canvas = win.locator("canvas");
+    // How many colours a part of the picture has (left, top, width and height as parts of the whole).
+    const colours = (l: number, t: number, w: number, h: number) => canvas.evaluate((el, [l, t, w, h]) => {
+      const c = el as HTMLCanvasElement, copy = new OffscreenCanvas(c.width, c.height).getContext("2d")!;
+      copy.drawImage(c, 0, 0);
+      const d = copy.getImageData(l! * c.width, t! * c.height, w! * c.width, h! * c.height).data, seen = new Set<number>();
+      for (let i = 0; i < d.length; i += 4) seen.add(d[i]! << 16 | d[i + 1]! << 8 | d[i + 2]!);
+      return seen.size;
+    }, [l, t, w, h]);
+    await expect.poll(() => colours(0, 0, 1, 1), { timeout: 60_000 }).toBeGreaterThan(5);
+    await win.locator(".close").click();
+    await expect(win).toHaveCount(0, { timeout: 30_000 });
+    term = await openTerminal(page);
+    await expect.poll(() => sh(page, term, "ps | grep -c '[o]pen-annihilation'")).toBe("0\n");
+    await page.keyboard.type("BENCH=~/OpenAnnihilation/made.bench MAP='Made Ground' sh '/apps/Games/!OpenAnnihilation/bench/bench.sh' off\n");
+    await expect(win).toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => colours(0.4, 0.2, 0.4, 0.6), { timeout: 60_000 }).toBeGreaterThan(40);
+    await expect(term.locator(".window-text")).toContainText(/ended with status 0[\s\S]*RESULT label=made [\s\S]*COUNTS units 5\d/, { timeout: 120_000 });
+  } finally {
+    rmSync(data, { recursive: true, force: true });
+  }
+});
 
 // ScummVM (components/ossys-games/ports/scummvm), with no game: none is in the image, and no test has or fetches one.
 // A double-click on !ScummVM opens its launcher (640 by 480: its orange ground, the empty list, its buttons); Add
