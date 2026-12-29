@@ -1,0 +1,14 @@
+A new game has seven players, one of them the person playing: OSSys's choice, where the ruleset had six.
+GPL-2.0-or-later, as Freeciv.
+
+--- a/data/civ2civ3/game.ruleset
++++ b/data/civ2civ3/game.ruleset
+@@ -799,7 +799,7 @@
+ ;
+ set =
+     { "name", "value"
+-      "aifill", 6
++      "aifill", 7
+       "generator", "FRACTAL"
+       "topology", "ISO|HEX"
+       "wrap", "WRAPX|WRAPY"

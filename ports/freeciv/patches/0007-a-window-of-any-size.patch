@@ -1,0 +1,162 @@
+The SDL 2 client's window is the user's to size: the release makes one of a fixed size, 640 by 480 at first, changed
+only by an option. The surfaces follow the window as they do when that option changes (the map's, which was lost each
+time, is given back), open dialogs are moved to where they can be seen, and the size is kept for the next start. The
+first start's window is 1280 by 800, or what the desktop has room for. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/gui-sdl2/graphics.c
++++ b/client/gui-sdl2/graphics.c
+@@ -545,6 +545,7 @@
+     main_data.renderer = NULL;
+ 
+     FREESURFACE(main_surface);
++    FREESURFACE(main_data.map);
+   }
+ }
+ 
+@@ -637,7 +638,7 @@
+                                       SDL_WINDOWPOS_UNDEFINED,
+                                       SDL_WINDOWPOS_UNDEFINED,
+                                       width, height,
+-                                      0);
++                                      SDL_WINDOW_RESIZABLE);
+ 
+   if (main_data.screen == NULL) {
+     log_fatal(_("Failed to create main window: %s"), SDL_GetError());
+--- a/client/gui-sdl2/gui_main.c
++++ b/client/gui-sdl2/gui_main.c
+@@ -61,6 +61,7 @@
+ #include "climisc.h"
+ #include "clinet.h"
+ #include "editgui_g.h"
++#include "pages_g.h"
+ #include "tilespec.h"
+ #include "update_queue.h"
+ #include "zoom.h"
+@@ -126,6 +127,7 @@
+ static bool is_map_scrolling = FALSE;
+ static enum direction8 scroll_dir;
+ 
++extern struct widget *options_button;
+ static struct finger_behavior finger_behavior;
+ static struct mouse_button_behavior button_behavior;
+ 
+@@ -142,6 +144,7 @@
+ static SDL_Event *map_scroll_user_event = NULL;
+ 
+ static void print_usage(void);
++static void window_resized(int width, int height);
+ static bool parse_options(int argc, char **argv);
+ static bool check_scroll_area(int x, int y);
+ 
+@@ -626,6 +629,7 @@
+   Uint32 t_current, t_last_unit_anim, t_last_map_scrolling;
+   Uint32 real_timer_next_call;
+   static int result;
++  int new_width = 0, new_height = 0;
+ 
+   ID = ID_ERROR;
+   t_last_map_scrolling = t_last_unit_anim = real_timer_next_call = SDL_GetTicks();
+@@ -742,6 +746,13 @@
+           return MAX_ID;
+           break;
+ 
++        case SDL_WINDOWEVENT:
++          if (main_data.event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
++            new_width = main_data.event.window.data1;
++            new_height = main_data.event.window.data2;
++          }
++          break;
++
+         case SDL_KEYUP:
+           switch (main_data.event.key.keysym.sym) {
+             /* find if Shifts are released */
+@@ -856,6 +867,12 @@
+       }
+     }
+ 
++    if (new_width > 0 && new_height > 0) {
++      /* Once for all the sizes a drag went through. */
++      window_resized(new_width, new_height);
++      new_width = new_height = 0;
++    }
++
+     if (ID == ID_ERROR) {
+       if (callbacks && callback_list_size(callbacks) > 0) {
+         struct callback *cb = callback_list_get(callbacks, 0);
+@@ -923,6 +940,19 @@
+     update_unit_info_label(get_units_in_focus());
+     center_on_something();      /* With redrawing full map. */
+     update_order_widgets();
++
++    /* The new surface has no options button yet. */
++    if (options_button != NULL
++        && !(get_wflags(options_button) & WF_HIDDEN)) {
++      widget_redraw(options_button);
++      widget_mark_dirty(options_button);
++    }
++  } else if (get_client_page() == PAGE_START) {
++    /* This page fills the window. */
++    draw_intro_gfx();
++    popdown_conn_list_dialog();
++    conn_list_dialog_update();
++    dirty_all();
+   } else {
+     draw_intro_gfx();
+     dirty_all();
+@@ -932,6 +962,41 @@
+ }
+ 
+ /**********************************************************************//**
++  The user has resized the main window.
++**************************************************************************/
++static void window_resized(int width, int height)
++{
++  int i;
++
++  if (width == main_window_width() && height == main_window_height()) {
++    return;
++  }
++
++  if (!create_surfaces(width, height)) {
++    exit(EXIT_FAILURE);
++  }
++
++  /* Dialogs stay where they can be reached. */
++  for (i = 0; i < main_data.guis_count; i++) {
++    struct gui_layer *layer = main_data.guis[i];
++
++    if (layer != NULL && layer != main_data.gui) {
++      layer->dest_rect.x = MAX(0, MIN(layer->dest_rect.x,
++                                      width - layer->surface->w));
++      layer->dest_rect.y = MAX(0, MIN(layer->dest_rect.y,
++                                      height - layer->surface->h));
++    }
++  }
++
++  if (!GUI_SDL_OPTION(fullscreen)) {
++    /* The next start's size. */
++    GUI_SDL_OPTION(screen) = VIDEO_MODE(width, height);
++  }
++
++  real_resize_window_callback(NULL);
++}
++
++/**********************************************************************//**
+   Resize the main window after option changed.
+ **************************************************************************/
+ static void resize_window_callback(struct option *poption)
+@@ -1046,6 +1111,14 @@
+       migrate_options_from_sdl();
+     }
+     if (!GUI_SDL_OPTION(default_screen_size_set)) {
++      SDL_Rect room;
++
++      /* As large as is comfortable to play in, with the desktop around it. */
++      if (SDL_GetDisplayUsableBounds(0, &room) == 0) {
++        GUI_SDL_OPTION(screen)
++          = VIDEO_MODE(MAX(640, MIN(1280, room.w - 240)),
++                       MAX(480, MIN(800, room.h - 130)));
++      }
+       if (font_size_parameter > 10) {
+         GUI_SDL_OPTION(screen) = VIDEO_MODE(640 * font_size_parameter / 10,
+                                             480 * font_size_parameter / 10);

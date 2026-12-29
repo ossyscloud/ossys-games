@@ -1,0 +1,141 @@
+The client starts its server by posix_spawn instead of fork and exec: OSSys's fork needs Asyncify, which would make
+the whole client slower, and nothing between the two needed more than the three descriptors set here. The server is the
+same one, with the same arguments, and is ended as before. One that cannot be started is now said at once.
+GPL-2.0-or-later, as Freeciv.
+
+--- a/client/connectdlg_common.c
++++ b/client/connectdlg_common.c
+@@ -20,6 +20,7 @@
+ #include <fcntl.h>
+ #include <stdio.h>
+ #include <signal.h>             /* SIGTERM and kill */
++#include <spawn.h>
+ #include <string.h>
+ #include <time.h>
+ 
+@@ -74,9 +75,8 @@
+ #define NUMBER_OF_TRIES 500
+ #endif /* FREECIV_PATIENT_CONNECT */
+ 
+-#if defined(HAVE_WORKING_FORK) && !defined(FREECIV_MSWINDOWS)
+-/* We are yet to see FREECIV_MSWINDOWS setup where even HAVE_WORKING_FORK would
+- * mean fork() that actually works for us. */
++#if !defined(FREECIV_MSWINDOWS)
++/* posix_spawn(), which needs no fork(). */
+ #define HAVE_USABLE_FORK
+ #endif
+ 
+@@ -304,7 +304,6 @@
+     char dbg_lvl_buf[32]; /* Do not move this inside the block where it gets filled,
+                            * it's needed via the argv[x] pointer later on, so must
+                            * remain in scope. */
+-    bool log_to_dev_null = FALSE;
+ 
+     /* Set up the command-line parameters. */
+     fc_snprintf(port_buf, sizeof(port_buf), "%d", internal_server_port);
+@@ -367,80 +366,37 @@
+       astr_free(&srv_cmdline_opts);
+     }
+ 
+-    server_pid = fork();
+     server_quitting = FALSE;
+ 
+-    if (server_pid == 0) {
+-      int fd;
+-
+-      /* Inside the child */
+-
+-      /* Avoid terminal spam, but still make server output available */
+-      fclose(stdout);
+-      fclose(stderr);
+-
+-      if (!logfile) {
+-        log_to_dev_null = TRUE;
+-        fd = open("/dev/null", O_WRONLY);
+-      } else {
+-        /* FIXME: include the port to avoid duplication? */
+-        fd = open(logfile, O_WRONLY | O_CREAT | O_APPEND, 0644);
++    {
++      extern char **environ;
++      posix_spawn_file_actions_t actions;
++      int err;
++
++      /* Avoid terminal spam, but still make server output available. The
++       * server needs *something* as its input. */
++      posix_spawn_file_actions_init(&actions);
++      posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0);
++      posix_spawn_file_actions_addopen(&actions, 1,
++                                       logfile ? logfile : "/dev/null",
++                                       O_WRONLY | O_CREAT | O_APPEND, 0644);
++      posix_spawn_file_actions_adddup2(&actions, 1, 2);
++
++      err = posix_spawn(&server_pid, BINDIR "/freeciv-server", &actions, NULL,
++                        argv, environ);
++      if (err != 0) {
++        err = posix_spawnp(&server_pid, "freeciv-server", &actions, NULL,
++                           argv, environ);
+       }
++      posix_spawn_file_actions_destroy(&actions);
+ 
+-      if (fd != 1) {
+-        dup2(fd, 1);
+-      }
+-      if (fd != 2) {
+-        dup2(fd, 2);
+-      }
+-      if (!log_to_dev_null) {
+-        fchmod(1, 0644);
+-      }
++      if (err != 0) {
++        server_pid = -1;
++        log_error("Failed to start server process: %s", fc_strerror(err));
++        output_window_append(ftc_client, _("Couldn't start the server."));
+ 
+-      /* If it's still attached to our terminal, things get messed up,
+-         but freeciv-server needs *something* */
+-      fclose(stdin);
+-      fd = open("/dev/null", O_RDONLY);
+-      if (fd != 0) {
+-        dup2(fd, 0);
++        return FALSE;
+       }
+-
+-      /* These won't return on success */
+-#ifdef FREECIV_APPIMAGE
+-      char srvpath[2048];
+-
+-      fc_snprintf(srvpath, sizeof(srvpath), "%s/usr/bin/freeciv-server",
+-                  getenv("APPDIR"));
+-      execvp(srvpath, argv);
+-#else  /* FREECIV_APPIMAGE */
+-#ifdef FREECIV_DEBUG
+-      /* Search under current directory (what ever that happens to be)
+-       * only in debug builds. This allows running freeciv directly from build
+-       * tree, but could be considered security risk in release builds. */
+-#ifdef FREECIV_WEB
+-      execvp("./server/freeciv-web", argv);
+-#else  /* FREECIV_WEB */
+-#ifdef MESON_BUILD
+-      execvp("./freeciv-server", argv);
+-#else  /* MESON_BUILD */
+-      execvp("./fcser", argv);
+-      execvp("./server/freeciv-server", argv);
+-#endif /* MESON_BUILD */
+-#endif /* FREECIV_WEB */
+-#endif /* FREECIV_DEBUG */
+-#ifdef FREECIV_WEB
+-      execvp(BINDIR "/freeciv-web", argv);
+-      execvp("freeciv-web", argv);
+-#else  /* FREECIV_WEB */
+-      execvp(BINDIR "/freeciv-server", argv);
+-      execvp("freeciv-server", argv);
+-#endif /* FREECIV_WEB */
+-#endif /* FREECIV_APPIMAGE */
+-
+-      /* This line is only reached if freeciv-server cannot be started,
+-       * so we kill the forked process.
+-       * Calling exit here is dangerous due to X11 problems (async replies) */
+-      _exit(1);
+     }
+   }
+ #else /* HAVE_USABLE_FORK */

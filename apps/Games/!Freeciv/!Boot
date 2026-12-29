@@ -1,0 +1,3 @@
+#!/bin/sh
+# !Boot for Freeciv: its sprite (staged with the game by components/ossys-games/ports/freeciv).
+filer sprites "$APP/!Sprites"

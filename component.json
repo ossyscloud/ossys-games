@@ -20,6 +20,7 @@
   "apps": [
     "Games/!Doom",
     "Games/!Doom2",
+    "Games/!Freeciv",
     "Games/!LinCity",
     "Games/!LinCityX",
     "Games/!OpenTTD",
@@ -29,7 +30,9 @@
     "Games/!VanillaTD",
     "Games/!Widelands"
   ],
-  "bundles": [],
+  "bundles": [
+    "apps/Games/!Freeciv/share/freeciv"
+  ],
   "iconsets": [],
   "tests": [
     "tests/checkpoint.test.ts",

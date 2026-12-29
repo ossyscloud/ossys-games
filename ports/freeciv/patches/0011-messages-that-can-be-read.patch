@@ -1,0 +1,21 @@
+The SDL 2 client's messages were black on a dark see-through panel, which over the map cannot be read: white. (Those
+that lead to a place on the map are yellow, as before.) GPL-2.0-or-later, as Freeciv.
+
+--- a/client/gui-sdl2/messagewin.c
++++ b/client/gui-sdl2/messagewin.c
+@@ -159,6 +159,7 @@
+           /* this block is duplicated in the "else" branch */
+           {
+             buf->string_utf8->bgcol = (SDL_Color) {0, 0, 0, 0};
++            buf->string_utf8->fgcol = (SDL_Color) {255, 255, 255, 255};
+ 
+             buf->size.w = label_width;
+             buf->data.ptr = fc_calloc(1, sizeof(int));
+@@ -198,6 +199,7 @@
+         /* duplicated block */
+         {
+           buf->string_utf8->bgcol = (SDL_Color) {0, 0, 0, 0};
++          buf->string_utf8->fgcol = (SDL_Color) {255, 255, 255, 255};
+ 
+           buf->size.w = label_width;
+           buf->data.ptr = fc_calloc(1, sizeof(int));

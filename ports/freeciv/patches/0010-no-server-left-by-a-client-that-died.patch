@@ -1,0 +1,33 @@
+A client starts its server with -q 1 -e, by which the server ends a second after the last player has left; but it counts
+only once a player has come, so a client killed (from Tasks, say) before it had joined left a server running for ever.
+Such a server now also ends when whoever started it is gone before anyone has joined. It asks with kill(), as a
+process's getppid() does not change in OSSys. GPL-2.0-or-later, as Freeciv.
+
+--- a/server/sernet.c
++++ b/server/sernet.c
+@@ -18,6 +18,7 @@
+ #include "fc_prehdrs.h"
+ 
+ #include <errno.h>
++#include <signal.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -593,6 +594,17 @@
+     if (srvarg.quitidle != 0) {
+       static time_t last_noplayers;
+       static bool conns;
++#ifdef HAVE_UNISTD_H
++      static pid_t starter = 0;
++
++      if (starter == 0) {
++        starter = getppid();
++      } else if (!conns && srvarg.exit_on_end
++                 && kill(starter, 0) < 0 && errno == ESRCH) {
++        log_normal(_("Shutting down for lack of players."));
++        server_quit();
++      }
++#endif /* HAVE_UNISTD_H */
+ 
+       if (conn_list_size(game.est_connections) > 0) {
+         conns = TRUE;

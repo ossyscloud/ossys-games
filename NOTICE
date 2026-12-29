@@ -52,9 +52,10 @@ ports/scummvm
     Edits made in place by build.sh (configure's host pattern, and the log viewer's
     fork in backends/platform/sdl/posix/posix.cpp): GPL-3.0-or-later, as ScummVM.
 ports/freeciv/patches
-    Patches to Freeciv's Meson build, utility/netfile.c, common/requirements.c and
-    common/aicore/path_finding.c: GPL-2.0-or-later, as Freeciv. Each says why it is
-    there in its header.
+    Patches to Freeciv's Meson build, utility/netfile.c, common/requirements.c,
+    common/aicore/path_finding.c, server/sernet.c, client/connectdlg_common.c, its
+    SDL 2 client and the civ2civ3 ruleset's number of players: GPL-2.0-or-later, as
+    Freeciv. Each says why it is there in its header.
 ports/libmad/patches
     Two patches to libmad's bit.c, frame.c, layer12.c and layer3.c (checks for
     streams that are not well formed), from Debian's package of libmad,
@@ -80,7 +81,7 @@ it stops that recipe.
 
     chocolate-doom    GPL-2.0-or-later (modified); Freedoom BSD-3-Clause
     freedoom          BSD-3-Clause
-    freeciv           GPL-2.0-or-later (modified), its rulesets and nations with it (the server alone: none of its pictures, sounds or music); Lua MIT, tolua its own terms
+    freeciv           GPL-2.0-or-later (modified), its rulesets, nations, scenarios, pictures and flags with it, some of the pictures from other projects (its doc/SOURCE names them; none of its sounds or music is here); SDL2, SDL2_image, SDL2_ttf and SDL2_gfx's rotozoom Zlib; FreeType; libpng; Lua MIT, tolua its own terms
     libmad            GPL-2.0-or-later (modified)
     lincity-ng        GPL-2.0-or-later; its data CC-BY-SA; libxml++ LGPL-2.1-or-later; libxml2, libxslt, fmt MIT
     lincity-x11       GPL-2.0-or-later

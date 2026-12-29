@@ -1,4 +1,4 @@
-// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Doom, Widelands, Quake II, VanillaTD, VanillaRA and ScummVM from /apps/Games.
+// The SDL games on the desktop (components/ossys-games/ports): LinCity-NG, OpenTTD, Freeciv, Doom, Widelands, Quake II, VanillaTD, VanillaRA and ScummVM from /apps/Games.
 // Moved from the base's tests/e2e/sdl.spec.ts with the split.
 import { existsSync, readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -112,6 +112,57 @@ test("OpenTTD runs from /apps/Games: its title screen, then a new game on a smal
   const below = await print(690, 25, 140, 80);
   await click(817, 11);
   await expect.poll(() => print(690, 25, 140, 80), { timeout: 10_000 }).not.toBe(below);
+});
+
+// Freeciv (components/ossys-games/ports/freeciv), its SDL 2 client, from /apps/Games: Start New Game on its menu starts
+// a server of its own and shows the page before a game, Start makes the map, B founds a city with the first unit that
+// can (W passes on to the next), and Shift+Return ends the turn. The save the server makes at the start of turn 2 is
+// what says that the city is there and the turn ended. With the window closed neither program is left.
+test("Freeciv runs from /apps/Games: a new game from its menu, a city, the end of a turn, and no server left", async ({ page }) => {
+  test.setTimeout(240_000);
+  await boot(page);
+  await page.locator('#iconbar .icon[data-icon-name="Apps"]').click();
+  await item(viewer(page, "/apps"), "Games").dblclick();
+  await item(viewer(page, "/apps/Games"), "!Freeciv").dblclick();
+  const win = page.locator('.window[data-kind="canvas"]').filter({ has: page.locator('.title:text-is("SDL2 Client for Freeciv")') });
+  await expect(win).toBeVisible({ timeout: 60_000 });
+  const canvas = win.locator("canvas");
+  const { width, height } = (await canvas.boundingBox())!;
+  const click = (x: number, y: number) => canvas.click({ position: { x, y } });
+  /** Which of these places are light (the parchment of its pages and dialogues), as "1" and "0". */
+  const light = (...at: [number, number][]) => canvas.evaluate((el, at) => {
+    const g = (el as HTMLCanvasElement).getContext("2d")!;
+    return at.map(([x, y]) => { const d = g.getImageData(x, y, 1, 1).data; return d[0]! + d[1]! + d[2]! > 500 ? 1 : 0; }).join("");
+  }, at);
+  // The menu, bottom right, on a dark ground; then the page before a game, all parchment; then the map, black at the top.
+  const page1 = () => light([width - 160, height - 160], [20, height - 80], [width - 20, 40]);
+  await expect.poll(page1, { timeout: 60_000 }).toBe("100");
+  await click(width - 105, height - 150);
+  await expect.poll(page1, { timeout: 60_000 }).toBe("111");
+  await click(width - 50, height - 24);
+  await expect.poll(() => light([width - 20, 60], [width - 20, height - 80]), { timeout: 60_000 }).toBe("01");
+  // The dialogue that asks the city's name, over the middle of the map: its title bar and its ground.
+  const asked = () => light([width / 2 + 80, height / 2 - 42], [width / 2 + 108, height / 2 - 20], [width / 2 - 108, height / 2 + 45]);
+  await expect(async () => {
+    await page.keyboard.press("w");
+    // (The unit's orders follow it a moment later; a B before them is lost, and the round of the units comes by again.)
+    await page.waitForTimeout(300);
+    await page.keyboard.press("b");
+    await expect.poll(asked, { timeout: 1_500 }).toBe("111");
+  }).toPass({ timeout: 60_000 });
+  await page.keyboard.press("Enter");
+  await expect.poll(asked).not.toBe("111");
+  await page.keyboard.press("Shift+Enter");
+  await openTerminal(page);
+  // (By its title: the one openTerminal gives is counted among the windows, and the game's goes.)
+  const term = page.locator('.window[data-kind="terminal"]').filter({ has: page.locator('.title:text-is("Terminal")') });
+  const save = "~/.freeciv/saves/freeciv-T0002-*-auto.sav.xz";
+  await sh(page, term, `until ls ${save} >/dev/null 2>&1; do sleep 0.5; done`, 60_000);
+  expect(await sh(page, term, `xz -dc ${save} | sed -n '/^username="user"/,/^ncities/p' | tail -n 1`)).toContain("ncities=1");
+  await win.getByRole("button", { name: "Close" }).click();
+  await expect(win).toHaveCount(0, { timeout: 15_000 });
+  await term.locator(".titlebar .title").click();
+  await sh(page, term, "while pgrep freeciv; do sleep 0.5; done", 30_000);
 });
 
 // Chocolate Doom with Freedoom (components/ossys-games/ports/chocolate-doom), the third game: a double-click on !Doom opens its window, after it has cached its sounds,

@@ -1,0 +1,23 @@
+The SDL 2 client's list of nations to pick from was empty until it was scrolled: it showed those whose numbers are
+among the first of all nations, few or none of which can be picked in the set a game starts with, instead of the first
+of the list. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/gui-sdl2/dialogs.c
++++ b/client/gui-sdl2/dialogs.c
+@@ -3113,6 +3113,7 @@
+ void popup_races_dialog(struct player *pplayer)
+ {
+   SDL_Color bg_color = {255,255,255,128};
++  int shown = 0;
+ 
+   struct widget *pwindow, *pwidget = NULL, *buf, *last_City_Style;
+   utf8_str *pstr;
+@@ -3210,7 +3211,7 @@
+ 
+     add_to_gui_list(MAX_ID - nation_index(pnation), pwidget);
+ 
+-    if (nation_index(pnation) > (TARGETS_ROW * TARGETS_COL - 1)) {
++    if (++shown > TARGETS_ROW * TARGETS_COL) {
+       set_wflag(pwidget, WF_HIDDEN);
+     }
+ 

@@ -1,0 +1,21 @@
+The SDL 2 client's menu offers "Join Pubserver" only in a build with the metaserver (patches/0001), whose list it is:
+without it the choice led to a list that never came. GPL-2.0-or-later, as Freeciv.
+
+--- a/client/gui-sdl2/pages.c
++++ b/client/gui-sdl2/pages.c
+@@ -236,6 +236,7 @@
+   h = MAX(h, pwidget->size.h);
+   count++;
+ 
++#ifdef FREECIV_META_ENABLED
+   /* Join Pubserver */
+   pwidget = create_iconlabel_from_chars_fonto(NULL, pwindow->dst,
+                                               _("Join Pubserver"),
+@@ -251,6 +252,7 @@
+   area.w = MAX(area.w, pwidget->size.w);
+   h = MAX(h, pwidget->size.h);
+   count++;
++#endif /* FREECIV_META_ENABLED */
+ 
+   /* Join LAN Server */
+   pwidget = create_iconlabel_from_chars_fonto(NULL, pwindow->dst,
