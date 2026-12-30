@@ -1,6 +1,9 @@
 #!/bin/sh
 # LinCity-NG, the city simulation game (components/ossys-games/ports/lincity-ng; GPL-2.0-or-later, its
 # licences in doc/ beside this file), in an 800 by 544 window (it fits a 1280 by 720 screen). Its saved games and settings are
-# kept under $HOME (/home is lost on reload); what it says goes to /tmp/LinCity.log.
+# kept under $HOME (/home is lost on reload); what it says goes to /tmp/.ossys/LinCity.log.
 mkdir -p "${HOME:-/home}/.local/share/lincity-ng" "${HOME:-/home}/.config"
-exec "${0%/*}/lincity-ng" --window --size 800x544 "$@" >/tmp/LinCity.log 2>&1
+# (Not in /tmp itself, where a confined program could leave a link for the shell to write through: OSSys's ADR 0178.)
+log=/tmp/.ossys/LinCity.log
+[ -d /tmp/.ossys ] || mkdir -m 700 /tmp/.ossys 2>/dev/null || log=/dev/null
+exec "${0%/*}/lincity-ng" --window --size 800x544 "$@" >"$log" 2>&1

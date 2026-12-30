@@ -3,7 +3,7 @@
 # of its base graphics, OpenGFX, sounds, OpenSFX, and music, OpenMSX, in doc/ and baseset/ beside this
 # file), in a 960 by 540 window, with SDL's video and sound, and music played by FluidSynth through
 # the soundfont /usr/share/soundfonts/default.sf2. Its settings, saved games and
-# screenshots are kept under $HOME (/home is lost on reload); what it says goes to /tmp/OpenTTD.log.
+# screenshots are kept under $HOME (/home is lost on reload); what it says goes to /tmp/.ossys/OpenTTD.log.
 # The first time, it is told not to ask about its survey: it could not send one (no content
 # download or survey without libcurl).
 cfg="${XDG_CONFIG_HOME:-${HOME:-/home}/.config}/openttd"
@@ -11,4 +11,7 @@ cfg="${XDG_CONFIG_HOME:-${HOME:-/home}/.config}/openttd"
 if [ ! -f "$cfg/openttd.cfg" ]; then
   mkdir -p "$cfg" && printf '[network]\nparticipate_survey = no\n' > "$cfg/openttd.cfg"
 fi
-exec "${0%/*}/openttd" -r 960x540 -v sdl -s sdl -m fluidsynth "$@" >/tmp/OpenTTD.log 2>&1
+# (Not in /tmp itself, where a confined program could leave a link for the shell to write through: OSSys's ADR 0178.)
+log=/tmp/.ossys/OpenTTD.log
+[ -d /tmp/.ossys ] || mkdir -m 700 /tmp/.ossys 2>/dev/null || log=/dev/null
+exec "${0%/*}/openttd" -r 960x540 -v sdl -s sdl -m fluidsynth "$@" >"$log" 2>&1

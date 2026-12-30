@@ -2,8 +2,11 @@
 # The original LinCity 1.13.1 (components/ossys-games/ports/lincity-x11; GPL-2.0-or-later, its licence in doc/ beside this
 # file), an X program: on the desktop the X service starts when it connects to display :0, and its window
 # is a desktop window of its own. It finds its data by LINCITY_HOME and keeps saved games in $HOME/.lincity
-# (/home is lost on reload); what it says goes to /tmp/LinCityX.log.
+# (/home is lost on reload); what it says goes to /tmp/.ossys/LinCityX.log.
 APP="${0%/*}"
 export LINCITY_HOME="$APP/data" DISPLAY="${DISPLAY:-:0}"
 mkdir -p "${HOME:-/home}/.lincity"
-exec "$APP/lincity" "$@" >/tmp/LinCityX.log 2>&1
+# (Not in /tmp itself, where a confined program could leave a link for the shell to write through: OSSys's ADR 0178.)
+log=/tmp/.ossys/LinCityX.log
+[ -d /tmp/.ossys ] || mkdir -m 700 /tmp/.ossys 2>/dev/null || log=/dev/null
+exec "$APP/lincity" "$@" >"$log" 2>&1

@@ -4,7 +4,7 @@
 # Phase 1 by default, in a 640 by 480 window (the game's 320 by 200 at the 4:3 shape of its day,
 # doubled). Phase 2 is `!Doom2` (DOOM_GAME=freedoom2); another WAD: pass its own `-iwad`.
 # Its settings and saved games are kept under $HOME (/home is lost on reload); what it says goes
-# to /tmp/Doom.log.
+# to /tmp/.ossys/Doom.log.
 dir="${0%/*}"
 data="${XDG_DATA_HOME:-${HOME:-/home}/.local/share}/chocolate-doom"
 mkdir -p "$data"
@@ -21,5 +21,8 @@ mkdir -p "$data/$game"
 export SDL_VIDEO_HIGHDPI_DISABLED=1
 # (SDL here has no preferences directory to ask for, so the places are named: the settings, the
 # extra settings and the saved games.)
+# (Not in /tmp itself, where a confined program could leave a link for the shell to write through: OSSys's ADR 0178.)
+log=/tmp/.ossys/Doom.log
+[ -d /tmp/.ossys ] || mkdir -m 700 /tmp/.ossys 2>/dev/null || log=/dev/null
 exec "$dir/chocolate-doom" ${iwad:+-iwad "$iwad"} -window -geometry 640x480 \
-  -config "$data/default.cfg" -extraconfig "$data/chocolate-doom.cfg" -savedir "$data/$game" "$@" >/tmp/Doom.log 2>&1
+  -config "$data/default.cfg" -extraconfig "$data/chocolate-doom.cfg" -savedir "$data/$game" "$@" >"$log" 2>&1
