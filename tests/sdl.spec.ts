@@ -263,7 +263,7 @@ test("Freeciv joins a game outside OSSys through the relay, one that freeciv-hos
     await page.waitForTimeout(200);
     await page.keyboard.press("Control+c");
     await expect(said).toContainText("The game has ended: nobody can join now.", { timeout: 20_000 });
-    expect(await sh(page, term, "ls ~/.local/share/freeciv/saves /tmp")).toMatch(/T0001-.*-interrupted\.sav\.xz\n(?!.*freeciv-host)/s);
+    expect(await sh(page, term, "ls ~/.local/share/freeciv/saves /tmp /tmp/.ossys")).toMatch(/T0001-.*-interrupted\.sav\.xz\n(?!.*freeciv-host)/s);
     // (The menu again, with the box that says so over it.)
     await expect.poll(async () => `${await menu()} ${await light([x - 120, y + 38])}`, { timeout: 20_000 }).toBe("100 1");
     // The saved game taken up again by its name, this time for anybody.

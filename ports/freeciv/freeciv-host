@@ -43,7 +43,10 @@ fi
 
 umask 077
 mkdir -p "$store/saves" || exit 1
-work="$(mktemp -d "${TMPDIR:-/tmp}/freeciv-host.XXXXXX")" || exit 1
+# (The password is written there: in the part of /tmp that programs OSSys confines do not have, its ADR 0178.)
+at="${TMPDIR:-/tmp/.ossys}"
+[ -d "$at" ] || mkdir -m 700 "$at" 2>/dev/null || at=/tmp
+work="$(mktemp -d "$at/freeciv-host.XXXXXX")" || exit 1
 trap 'rm -rf "$work"' EXIT
 trap : INT
 trap 'exit 1' HUP TERM
